@@ -161,6 +161,14 @@
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+    .maintenance-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; margin-top: 8px;
+    }
+    .maintenance-box p { font-size: 11px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+    .maintenance-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -194,7 +202,7 @@
     <button type="button" class="btn-sm" id="btnPickGallery" title="Chọn nhiều ảnh có sẵn trong máy">🖼️ Thư viện</button>
   </div>
 
-  <!-- 2 Input file riêng biệt: 1 cái ép mở Camera hệ thống (capture), 1 cái mở Thư viện ảnh -->
+  <!-- 2 Input file riêng biệt -->
   <input type="file" id="systemCameraInput" accept="image/*" capture="environment" style="display:none;" />
   <input type="file" id="galleryInput" accept="image/*" multiple style="display:none;" />
 
@@ -212,7 +220,7 @@
     <div class="flash-overlay" id="flashOverlay"></div>
     <div class="toast" id="toastMsg"></div>
 
-    <!-- Màn hình hiển thị khi dùng Camera Hệ Thống (tắt video live để tiết kiệm pin & mát máy) -->
+    <!-- Màn hình hiển thị khi dùng Camera Hệ Thống -->
     <div class="system-cam-panel" id="systemCamPanel">
       <div style="font-size:15px;font-weight:700;color:#c4b5fd;">📷 CHẾ ĐỘ CAMERA HỆ THỐNG</div>
       <div id="sysCamHint" style="font-size:13px;color:#cbd5e1;max-width:300px;line-height:1.45;">
@@ -264,10 +272,22 @@
           <input type="number" id="cfgQuality" value="0.82" step="0.05" min="0.5" max="0.95" />
         </div>
       </div>
+
+      <hr class="divider" />
+
+      <div class="maintenance-box">
+        <label style="display:block;font-size:12px;font-weight:700;color:#f8fafc;margin-bottom:4px;">🧹 Dọn dẹp bộ nhớ & Cache trình duyệt</label>
+        <p>Xóa Cache Storage, Service Worker, Cookies, bộ nhớ tạm IndexedDB và tải lại phiên bản web mới nhất trên điện thoại.</p>
+        <div class="maintenance-btns">
+          <button type="button" class="btn-sm btn-warning" id="btnClearBrowserCache">🧹 Xóa Cache Web (Giữ cấu hình)</button>
+          <button type="button" class="btn-sm btn-danger" id="btnFactoryReset">💥 Xóa sạch toàn bộ dữ liệu</button>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="btn-sm btn-primary" id="btnGoogleSignIn">🔑 Đăng nhập Google</button>
-        <button type="button" class="btn-sm btn-danger" id="btnClearUploaded">🗑 Reset đếm</button>
-        <button type="button" class="btn-sm" id="btnCloseSettings">Đóng & Lưu</button>
+        <button type="button" class="btn-sm" style="background:#475569;" id="btnClearUploaded">↻ Reset đếm</button>
+        <button type="button" class="btn-sm btn-success" id="btnCloseSettings">Đóng & Lưu</button>
       </div>
     </div>
   </div>
@@ -281,7 +301,7 @@
     const state = {
       machineId: localStorage.getItem('scan_machineId') || 'M1',
       docNumber: parseInt(localStorage.getItem('scan_docNumber') || '1', 10),
-      camMode: localStorage.getItem('scan_camMode') || 'live', // 'live' | 'system'
+      camMode: localStorage.getItem('scan_camMode') || 'live',
       folderId: localStorage.getItem('scan_folderId') || '',
       clientId: localStorage.getItem('scan_clientId') || '',
       accessToken: localStorage.getItem('scan_accessToken') || '',
@@ -346,7 +366,6 @@
       elPageSub.textContent = `Thêm trang ${nextPageStr}`;
       document.getElementById('centerPageNum').textContent = nextPageStr;
 
-      // Cập nhật giao diện theo chế độ Camera
       if (state.camMode === 'system') {
         elTabLive.classList.remove('active');
         elTabSys.classList.add('active', 'sys');
@@ -538,7 +557,6 @@
       });
     }
 
-    // Xử lý file ảnh từ Camera hệ thống hoặc Thư viện (dùng createImageBitmap tối ưu RAM)
     async function processIncomingImageFiles(fileList) {
       const files = Array.from(fileList || []);
       if (files.length === 0) return;
@@ -625,7 +643,6 @@
     elTabLive.addEventListener('click', () => switchCameraMode('live'));
     elTabSys.addEventListener('click', () => switchCameraMode('system'));
 
-    // Nút chụp chính (tự động thực thi theo chế độ đang chọn)
     elBtnCapture.addEventListener('click', async () => {
       if (state.camMode === 'system') {
         elSysCamInput.click();
@@ -648,18 +665,15 @@
       }
     });
 
-    // Nút lớn ở giữa màn hình khi đang ở chế độ Camera Hệ Thống
     document.getElementById('btnCenterSysCapture').addEventListener('click', () => {
       elSysCamInput.click();
     });
 
-    // Nhận ảnh chụp từ Camera hệ thống
     elSysCamInput.addEventListener('change', async (e) => {
       await processIncomingImageFiles(e.target.files);
       elSysCamInput.value = '';
     });
 
-    // Nhận ảnh chọn từ Thư viện ảnh
     document.getElementById('btnPickGallery').addEventListener('click', () => elGalleryInput.click());
     elGalleryInput.addEventListener('change', async (e) => {
       await processIncomingImageFiles(e.target.files);
@@ -753,11 +767,18 @@
     async function uploadSingleFileToDrive(item) {
       const metadata = { name: item.filename, parents: [item.folderId], mimeType: 'image/jpeg' };
       const boundary = '-------314159265358979323846';
-      const delimiter = `\r\n--${boundary}\r\n`;
-      const closeDelim = `\r\n--${boundary}--`;
+      const delimiter = `
+--${boundary}
+`;
+      const closeDelim = `
+--${boundary}--`;
 
-      const metadataPart = delimiter + 'Content-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata);
-      const mediaHeader = delimiter + 'Content-Type: image/jpeg\r\n\r\n';
+      const metadataPart = delimiter + 'Content-Type: application/json; charset=UTF-8
+
+' + JSON.stringify(metadata);
+      const mediaHeader = delimiter + 'Content-Type: image/jpeg
+
+';
       const multipartBody = new Blob([metadataPart, mediaHeader, item.blob, closeDelim], {
         type: `multipart/related; boundary="${boundary}"`
       });
@@ -803,7 +824,7 @@
     setInterval(processUploadQueue, 5000);
 
     /*****************************************************************
-     * 6. SỰ KIỆN GIAO DIỆN & MODAL CÀI ĐẶT
+     * 6. SỰ KIỆN GIAO DIỆN, MODAL CÀI ĐẶT & XÓA CACHE TRÌNH DUYỆT
      *****************************************************************/
     elMachine.addEventListener('change', (e) => {
       state.machineId = e.target.value;
@@ -880,6 +901,70 @@
       localStorage.setItem('scan_uploadedCount', '0');
       refreshQueueCount();
       showToast('Đã đặt lại bộ đếm về 0', true);
+    });
+
+    // Hàm dọn dẹp Cache Storage, Service Workers, Cookies và tải lại trang chống cache
+    async function clearBrowserCachesAndReload(wipeAllData = false) {
+      try {
+        // 1. Xóa toàn bộ Cache Storage (Cache API)
+        if ('caches' in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map(name => caches.delete(name)));
+        }
+
+        // 2. Hủy đăng ký toàn bộ Service Workers (nếu có)
+        if ('serviceWorker' in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map(reg => reg.unregister()));
+        }
+
+        // 3. Xóa Cookies của domain hiện tại
+        document.cookie.split(';').forEach((c) => {
+          document.cookie = c
+            .replace(/^ +/, '')
+            .replace(/=.*/, '=;expires=' + new Date(0).toUTCString() + ';path=/');
+        });
+
+        // 4. Xóa sessionStorage
+        sessionStorage.clear();
+
+        // 5. Nếu chọn Xóa sạch toàn bộ dữ liệu: xóa luôn localStorage & IndexedDB
+        if (wipeAllData) {
+          localStorage.clear();
+          if (db) {
+            db.close();
+            db = null;
+          }
+          if ('indexedDB' in window) {
+            await new Promise((resolve) => {
+              const delReq = indexedDB.deleteDatabase('FastScanDriveDB');
+              delReq.onsuccess = resolve;
+              delReq.onerror = resolve;
+              delReq.onblocked = resolve;
+            });
+          }
+        }
+
+        showToast('Đã xóa Cache trình duyệt! Đang tải lại trang...', true);
+        setTimeout(() => {
+          const cleanUrl = window.location.href.split('?')[0];
+          window.location.replace(cleanUrl + '?nocache=' + Date.now());
+        }, 700);
+      } catch (err) {
+        showToast('Lỗi khi xóa cache: ' + err.message);
+      }
+    }
+
+    // Nút 1: Xóa Cache Web nhưng giữ lại Folder ID, Client ID và hàng đợi ảnh
+    document.getElementById('btnClearBrowserCache').addEventListener('click', async () => {
+      if (!confirm('Xóa bộ nhớ đệm (Cache) của trình duyệt và tải lại phiên bản web mới nhất? (Cấu hình Drive và ảnh đang chờ đẩy vẫn được giữ nguyên)')) return;
+      await clearBrowserCachesAndReload(false);
+    });
+
+    // Nút 2: Xóa sạch toàn bộ dữ liệu ứng dụng (Cache + LocalStorage + IndexedDB + Token)
+    document.getElementById('btnFactoryReset').addEventListener('click', async () => {
+      if (!confirm('CẢNH BÁO: Thao tác này sẽ xóa toàn bộ Cache, Token đăng nhập, cấu hình Folder ID và cả các ảnh chưa kịp đẩy lên Drive. Bạn chắc chắn muốn tiếp tục?')) return;
+      await clearBrowserCachesAndReload(true);
     });
 
     // Khởi chạy ứng dụng
