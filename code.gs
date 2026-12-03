@@ -123,7 +123,8 @@ function getDailyReports(payload) {
 
 function pdfUploadCapabilities() {
   return { pdfUploadVersion: 2, supportsPdfParts: true, maxPdfBytes: MAX_PDF_BYTES,
-    supportsSaveRetry: true, supportsSaveStatus: true, saveRequestVersion: 1 };
+    supportsSaveRetry: true, supportsSaveStatus: true, saveRequestVersion: 1,
+    supportsExternalDriveLinks: true };
 }
 
 function issuePerformanceLogToken(saveRequestId) {
@@ -583,22 +584,42 @@ function saveScanRecord(payload) {
       }
       let fileId = isUpdate ? normalizeValue(existingRow[17]) : '';
       let fileUrl = isUpdate ? normalizeValue(existingRow[18]) : '';
+      const driveGroups = payload && payload.driveUploadedGroups && typeof payload.driveUploadedGroups === 'object'
+        ? payload.driveUploadedGroups : {};
+      const drivePartCounts = payload && payload.drivePdfPartCounts && typeof payload.drivePdfPartCounts === 'object'
+        ? payload.drivePdfPartCounts : {};
+      const externalFileId = normalizeValue(payload && payload.fileId);
+      const externalFileUrl = normalizeValue(payload && payload.fileUrl);
+      const externalFileGCN = normalizeValue(payload && payload.fileGCN);
+      const externalFileCCCD = normalizeValue(payload && payload.fileCCCD);
+
       if (applyUpload('original')) {
         fileId = uploaded.original.fileId;
         fileUrl = uploaded.original.fileUrl;
-      } else if (!(retry ? retry.state.groups.original : originalFiles.length)) {
+      } else if (driveGroups.original && (externalFileId || externalFileUrl)) {
+        if (externalFileId) fileId = externalFileId;
+        if (externalFileUrl) fileUrl = externalFileUrl;
+      } else if (!(retry ? retry.state.groups.original : originalFiles.length) && !driveGroups.original) {
         for (const saved of [applyUpload('gcn') ? uploaded.gcn : null, applyUpload('cccd') ? uploaded.cccd : null]) {
           if (!saved) continue;
           if (!fileId) fileId = saved.fileId || '';
           if (!fileUrl) fileUrl = saved.fileUrl || '';
         }
+        if ((driveGroups.gcn || driveGroups.cccd) && (!fileId || !fileUrl)) {
+          if (!fileId && externalFileId) fileId = externalFileId;
+          if (!fileUrl && externalFileUrl) fileUrl = externalFileUrl;
+        }
       }
-      const fileGCN = applyUpload('gcn') ? uploaded.gcn.fileUrl : (isUpdate ? normalizeValue(existingRow[13]) : '');
-      const fileCCCD = applyUpload('cccd') ? uploaded.cccd.fileUrl : (isUpdate ? normalizeValue(existingRow[14]) : '');
+      const fileGCN = applyUpload('gcn') ? uploaded.gcn.fileUrl
+        : (driveGroups.gcn && externalFileGCN ? externalFileGCN
+          : (isUpdate ? normalizeValue(existingRow[13]) : externalFileGCN));
+      const fileCCCD = applyUpload('cccd') ? uploaded.cccd.fileUrl
+        : (driveGroups.cccd && externalFileCCCD ? externalFileCCCD
+          : (isUpdate ? normalizeValue(existingRow[14]) : externalFileCCCD));
       const soCCCD = normalizeValue(payload && payload.soCCCD) || (isUpdate ? normalizeValue(existingRow[15]) : '');
-      const hasNewPdf = ['original', 'gcn', 'cccd'].some(function (key) { return Boolean(applyUpload(key)); });
-      const storedFileName = applyUpload('original') ? originalFileName
-        : (isUpdate && (!hasNewPdf || uploaded.original) ? normalizeValue(existingRow[16]) : fileName);
+      const hasNewPdf = ['original', 'gcn', 'cccd'].some(function (key) { return Boolean(applyUpload(key) || driveGroups[key]); });
+      const storedFileName = (applyUpload('original') || driveGroups.original) ? originalFileName
+        : (isUpdate && (!hasNewPdf || uploaded.original || driveGroups.original) ? normalizeValue(existingRow[16]) : fileName);
       const row = [
         isUpdate ? existingRow[0] : lastRow,
         normalizeValue(payload && payload.tenHuyen),
@@ -630,6 +651,7 @@ function saveScanRecord(payload) {
       if (retry) { retry.state.rowCommitted = true; checkpointSaveRequest(retry, true); }
       return {
         success: true,
+        supportsExternalDriveLinks: true,
         message: incompletePdfGroups.length
           ? 'Đã lưu thông tin hồ sơ; một số nhóm PDF chưa được lưu đầy đủ.'
           : (isUpdate ? 'Đã cập nhật hồ sơ.' : 'Đã lưu hồ sơ mới.'),
@@ -640,13 +662,13 @@ function saveScanRecord(payload) {
         fileCCCD: fileCCCD,
         soCCCD: soCCCD,
         updated: isUpdate,
-        originalBackupSaved: Boolean(uploaded.original),
+        originalBackupSaved: Boolean(uploaded.original || driveGroups.original),
         pdfUploadComplete: incompletePdfGroups.length === 0,
         incompletePdfGroups: incompletePdfGroups,
         pdfPartCounts: {
-          original: uploaded.original ? (retry ? retry.state.groups.original.count : originalFiles.length) : 0,
-          gcn: uploaded.gcn ? (retry ? retry.state.groups.gcn.count : gcnFiles.length) : 0,
-          cccd: uploaded.cccd ? (retry ? retry.state.groups.cccd.count : cccdFiles.length) : 0
+          original: uploaded.original ? (retry ? retry.state.groups.original.count : originalFiles.length) : (driveGroups.original ? Number(drivePartCounts.original || 0) : 0),
+          gcn: uploaded.gcn ? (retry ? retry.state.groups.gcn.count : gcnFiles.length) : (driveGroups.gcn ? Number(drivePartCounts.gcn || 0) : 0),
+          cccd: uploaded.cccd ? (retry ? retry.state.groups.cccd.count : cccdFiles.length) : (driveGroups.cccd ? Number(drivePartCounts.cccd || 0) : 0)
         },
         rowIndex: savedRowIndex
       };
@@ -783,7 +805,8 @@ function beginSaveRequest(payload, groups, createdAtValue) {
         return { reply: { success: false, code: 'SAVE_REQUEST_CHANGED', saveRequestId: id,
           error: 'Ảnh PDF đã thay đổi. Hãy tạo lượt lưu mới.' } };
       }
-      if ((!prior && explicitKey && !files.length) || (prior && !prior.result && !files.length)) {
+      const driveHandled = Boolean(payload && payload.driveUploadedGroups && payload.driveUploadedGroups[key]);
+      if (!driveHandled && ((!prior && explicitKey && !files.length) || (prior && !prior.result && !files.length))) {
         return { reply: { success: false, code: 'SAVE_RETRY_EXPIRED', saveRequestId: id,
           error: 'Chưa có dữ liệu PDF ' + key + ' của lượt lưu này. Hãy gửi lại đầy đủ ảnh.' } };
       }
