@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chụp Hồ Sơ Nhanh - Drive API v3</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --purple: #7c3aed;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Header Bar */
+    .topbar {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 10;
+    }
+    .badge-group { display: flex; align-items: center; gap: 6px; }
+    select, input {
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; font-size: 13px; font-weight: 600;
+    }
+    .doc-counter {
+      display: flex; align-items: center; gap: 4px; background: #0f172a;
+      border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px;
+    }
+    .doc-counter input { width: 52px; border: none; text-align: center; padding: 4px 0; color: #38bdf8; }
+    .btn-sm {
+      background: var(--border); color: var(--text); border: none; border-radius: 6px;
+      padding: 7px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn-sm:active { opacity: 0.75; }
+
+    /* Mode Switcher Bar */
+    .mode-bar {
+      background: #0b1120; padding: 6px 10px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mode-tabs {
+      display: flex; background: #1e293b; border-radius: 8px; padding: 2px; border: 1px solid var(--border);
+    }
+    .mode-tab {
+      border: none; background: transparent; color: var(--muted); padding: 5px 10px;
+      font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; transition: 0.15s;
+    }
+    .mode-tab.active { background: var(--primary); color: #fff; }
+    .mode-tab.active.sys { background: var(--purple); color: #fff; }
+
+    /* Status Strip */
+    .status-bar {
+      background: #020617; padding: 5px 12px; font-size: 12px;
+      display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .dot-ok { background: #22c55e; }
+    .dot-warn { background: #f59e0b; }
+    .dot-err { background: #ef4444; }
+
+    /* Camera Viewport */
+    .camera-wrap {
+      position: relative; flex: 1; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    .guide-frame {
+      position: absolute; inset: 16px; border: 2px dashed rgba(255,255,255,0.45);
+      border-radius: 8px; pointer-events: none;
+    }
+    .next-filename {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88); padding: 4px 12px; border-radius: 20px;
+      font-size: 13px; font-weight: 700; color: #38bdf8; border: 1px solid rgba(56,189,248,0.4);
+      white-space: nowrap; z-index: 5;
+    }
+
+    /* Native System Camera Mode Screen */
+    .system-cam-panel {
+      position: absolute; inset: 0; background: radial-gradient(circle at center, #1e1b4b 0%, #0f172a 100%);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; gap: 14px; z-index: 6;
+    }
+    .system-cam-panel.show { display: flex; }
+    .sys-big-btn {
+      background: var(--purple); color: #fff; border: 2px solid #a78bfa;
+      border-radius: 16px; padding: 18px 28px; font-size: 16px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 8px 25px rgba(124, 58, 237, 0.4);
+    }
+    .sys-big-btn:active { transform: scale(0.97); }
+
+    .flash-overlay {
+      position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.12s; z-index: 7;
+    }
+    .toast {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(220, 38, 38, 0.95); color: #fff; padding: 6px 14px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; display: none; z-index: 20;
+      max-width: 90%; text-align: center;
+    }
+    .toast.info { background: rgba(22, 163, 74, 0.95); }
+
+    /* Thumbnails Strip */
+    .thumbs-bar {
+      height: 84px; background: var(--panel); border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px; overflow-x: auto;
+    }
+    .thumb-item {
+      position: relative; height: 68px; width: 52px; flex-shrink: 0;
+      border-radius: 6px; overflow: hidden; border: 2px solid #38bdf8;
+    }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb-num {
+      position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.75);
+      font-size: 10px; text-align: center; padding: 1px 0; font-weight: 700;
+    }
+    .thumb-del {
+      position: absolute; top: 1px; right: 1px; background: var(--danger); color: #fff;
+      border: none; width: 20px; height: 20px; border-radius: 50%; font-size: 12px;
+      line-height: 20px; text-align: center; cursor: pointer;
+    }
+    .empty-hint { color: var(--muted); font-size: 13px; width: 100%; text-align: center; }
+
+    /* Bottom Action Controls */
+    .controls {
+      background: var(--panel); padding: 10px 12px 14px; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px;
+    }
+    .btn-action {
+      border: none; border-radius: 10px; padding: 14px 10px; font-size: 15px; font-weight: 700;
+      color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .btn-action:active { transform: scale(0.98); }
+    .btn-capture { background: var(--primary); }
+    .btn-capture.sys { background: var(--purple); }
+    .btn-save { background: var(--success); }
+    .btn-save:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+    .btn-sub { font-size: 11px; font-weight: 400; opacity: 0.9; margin-top: 2px; }
+
+    /* Settings Modal */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 440px; padding: 16px; max-height: 90dvh; overflow-y: auto;
+    }
+    .modal-card h3 { margin-bottom: 12px; font-size: 17px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input { width: 100%; font-weight: 400; font-size: 13px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- Thanh điều khiển trên cùng -->
+  <div class="topbar">
+    <div class="badge-group">
+      <select id="machineId" title="Chọn máy chụp">
+        <option value="M1">Máy 1 (M1)</option>
+        <option value="M2">Máy 2 (M2)</option>
+        <option value="M3">Máy 3 (M3)</option>
+        <option value="M4">Máy 4 (M4)</option>
+      </select>
+      <div class="doc-counter">
+        <span style="font-size:12px;color:#94a3b8;">Bộ:</span>
+        <input type="number" id="docNumber" min="1" max="9999" value="1" />
+      </div>
+    </div>
+    <div class="badge-group">
+      <button type="button" class="btn-sm" id="btnRetryAll" title="Đẩy lại các ảnh lỗi">↻ Đẩy lại</button>
+      <button type="button" class="btn-sm" id="btnOpenSettings">⚙️ Cài đặt</button>
+    </div>
+  </div>
+
+  <!-- Thanh chuyển đổi nhanh chế độ Camera -->
+  <div class="mode-bar">
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab active" id="tabLiveCam">🎥 Cam Web Live</button>
+      <button type="button" class="mode-tab" id="tabSysCam">📷 Cam Hệ Thống</button>
+    </div>
+    <button type="button" class="btn-sm" id="btnPickGallery" title="Chọn nhiều ảnh có sẵn trong máy">🖼️ Thư viện</button>
+  </div>
+
+  <!-- 2 Input file riêng biệt: 1 cái ép mở Camera hệ thống (capture), 1 cái mở Thư viện ảnh -->
+  <input type="file" id="systemCameraInput" accept="image/*" capture="environment" style="display:none;" />
+  <input type="file" id="galleryInput" accept="image/*" multiple style="display:none;" />
+
+  <!-- Thanh trạng thái hàng đợi & Token -->
+  <div class="status-bar">
+    <div id="authStatus"><span class="dot dot-err"></span>Chưa cấu hình Drive</div>
+    <div id="queueStatus">Chờ đẩy: <b>0</b> | Xong: <b>0</b></div>
+  </div>
+
+  <!-- Khung Camera -->
+  <div class="camera-wrap">
+    <video id="video" autoplay playsinline webkit-playsinline muted></video>
+    <div class="guide-frame" id="guideFrame"></div>
+    <div class="next-filename" id="nextFilenameLabel">M1_0001_trang_01.jpg</div>
+    <div class="flash-overlay" id="flashOverlay"></div>
+    <div class="toast" id="toastMsg"></div>
+
+    <!-- Màn hình hiển thị khi dùng Camera Hệ Thống (tắt video live để tiết kiệm pin & mát máy) -->
+    <div class="system-cam-panel" id="systemCamPanel">
+      <div style="font-size:15px;font-weight:700;color:#c4b5fd;">📷 CHẾ ĐỘ CAMERA HỆ THỐNG</div>
+      <div id="sysCamHint" style="font-size:13px;color:#cbd5e1;max-width:300px;line-height:1.45;">
+        Sử dụng ứng dụng Camera gốc của điện thoại để lấy nét chuẩn, chống rung và không gây nóng trình duyệt.
+      </div>
+      <button type="button" class="sys-big-btn" id="btnCenterSysCapture">
+        📸 Bấm để mở Camera chụp trang <span id="centerPageNum">01</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Danh sách ảnh các trang đã chụp của bộ hiện tại -->
+  <div class="thumbs-bar" id="thumbsBar">
+    <div class="empty-hint">Chưa có trang nào trong bộ này. Bấm nút chụp để bắt đầu.</div>
+  </div>
+
+  <!-- Nút thao tác chính -->
+  <div class="controls">
+    <button type="button" class="btn-action btn-capture" id="btnCapture">
+      <span id="captureMainLabel">📸 CHỤP TRANG</span>
+      <span class="btn-sub" id="pageSubLabel">Thêm trang 01</span>
+    </button>
+    <button type="button" class="btn-action btn-save" id="btnSaveDoc" disabled>
+      <span>✅ LƯU BỘ & TIẾP</span>
+      <span class="btn-sub" id="saveSubLabel">0 trang chờ lưu</span>
+    </button>
+  </div>
+
+  <!-- Modal Cài đặt Google Drive API -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-card">
+      <h3>⚙️ Cấu hình Google Drive API v3</h3>
+      <div class="field">
+        <label>1. ID Thư mục Google Drive đích (Folder ID) *</label>
+        <input type="text" id="cfgFolderId" placeholder="Ví dụ: 1A2B3C4D5E6F7G8H9I0J..." />
+      </div>
+      <div class="field">
+        <label>2. Google OAuth Client ID (Tự gia hạn Token suốt 4h)</label>
+        <input type="text" id="cfgClientId" placeholder="xxxx.apps.googleusercontent.com" />
+      </div>
+      <div class="field">
+        <label>3. Hoặc dán trực tiếp Access Token thủ công (60 phút)</label>
+        <input type="text" id="cfgManualToken" placeholder="ya29.a0AfH6SM..." />
+      </div>
+      <div class="field">
+        <label>4. Cạnh dài tối đa (px) & Chất lượng JPEG (0.5 - 0.95)</label>
+        <div style="display:flex;gap:8px;">
+          <input type="number" id="cfgMaxDim" value="1600" min="800" max="3000" />
+          <input type="number" id="cfgQuality" value="0.82" step="0.05" min="0.5" max="0.95" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-primary" id="btnGoogleSignIn">🔑 Đăng nhập Google</button>
+        <button type="button" class="btn-sm btn-danger" id="btnClearUploaded">🗑 Reset đếm</button>
+        <button type="button" class="btn-sm" id="btnCloseSettings">Đóng & Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" style="display:none;"></canvas>
+
+  <script>
+    /*****************************************************************
+     * 1. QUẢN LÝ CẤU HÌNH & TRẠNG THÁI
+     *****************************************************************/
+    const state = {
+      machineId: localStorage.getItem('scan_machineId') || 'M1',
+      docNumber: parseInt(localStorage.getItem('scan_docNumber') || '1', 10),
+      camMode: localStorage.getItem('scan_camMode') || 'live', // 'live' | 'system'
+      folderId: localStorage.getItem('scan_folderId') || '',
+      clientId: localStorage.getItem('scan_clientId') || '',
+      accessToken: localStorage.getItem('scan_accessToken') || '',
+      tokenExpiry: parseInt(localStorage.getItem('scan_tokenExpiry') || '0', 10),
+      maxDim: parseInt(localStorage.getItem('scan_maxDim') || '1600', 10),
+      quality: parseFloat(localStorage.getItem('scan_quality') || '0.82'),
+      uploadedCount: parseInt(localStorage.getItem('scan_uploadedCount') || '0', 10),
+      currentPages: [],
+      isUploading: false,
+      cameraReady: false,
+      activeStream: null
+    };
+
+    let tokenClient = null;
+    let db = null;
+    let toastTimer = null;
+
+    const elMachine = document.getElementById('machineId');
+    const elDocNum = document.getElementById('docNumber');
+    const elNextLabel = document.getElementById('nextFilenameLabel');
+    const elThumbsBar = document.getElementById('thumbsBar');
+    const elBtnCapture = document.getElementById('btnCapture');
+    const elCaptureMainLabel = document.getElementById('captureMainLabel');
+    const elBtnSaveDoc = document.getElementById('btnSaveDoc');
+    const elPageSub = document.getElementById('pageSubLabel');
+    const elSaveSub = document.getElementById('saveSubLabel');
+    const elAuthStatus = document.getElementById('authStatus');
+    const elQueueStatus = document.getElementById('queueStatus');
+    const elSysCamInput = document.getElementById('systemCameraInput');
+    const elGalleryInput = document.getElementById('galleryInput');
+    const elSysPanel = document.getElementById('systemCamPanel');
+    const elTabLive = document.getElementById('tabLiveCam');
+    const elTabSys = document.getElementById('tabSysCam');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('captureCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function showToast(msg, isInfo = false) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.className = isInfo ? 'toast info' : 'toast';
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function pad(num, size) {
+      return String(num).padStart(size, '0');
+    }
+
+    function formatFilename(machine, docNum, pageNum) {
+      return `${machine}_${pad(docNum, 4)}_trang_${pad(pageNum, 2)}.jpg`;
+    }
+
+    function updateUI() {
+      elMachine.value = state.machineId;
+      elDocNum.value = state.docNumber;
+      const nextPage = state.currentPages.length + 1;
+      const nextPageStr = pad(nextPage, 2);
+
+      elNextLabel.textContent = formatFilename(state.machineId, state.docNumber, nextPage);
+      elPageSub.textContent = `Thêm trang ${nextPageStr}`;
+      document.getElementById('centerPageNum').textContent = nextPageStr;
+
+      // Cập nhật giao diện theo chế độ Camera
+      if (state.camMode === 'system') {
+        elTabLive.classList.remove('active');
+        elTabSys.classList.add('active', 'sys');
+        elSysPanel.classList.add('show');
+        elBtnCapture.classList.add('sys');
+        elCaptureMainLabel.textContent = '📷 MỞ CAM HỆ THỐNG';
+      } else {
+        elTabSys.classList.remove('active', 'sys');
+        elTabLive.classList.add('active');
+        elSysPanel.classList.remove('show');
+        elBtnCapture.classList.remove('sys');
+        elCaptureMainLabel.textContent = '📸 CHỤP TRANG';
+      }
+
+      if (state.currentPages.length === 0) {
+        elThumbsBar.innerHTML = `<div class="empty-hint">Chưa có trang nào trong bộ ${pad(state.docNumber, 4)}. Bấm nút chụp để bắt đầu.</div>`;
+        elBtnSaveDoc.disabled = true;
+        elSaveSub.textContent = '0 trang chờ lưu';
+      } else {
+        elThumbsBar.innerHTML = state.currentPages.map((p, idx) => `
+          <div class="thumb-item">
+            <img src="${p.url}" alt="Trang ${idx + 1}" />
+            <div class="thumb-num">Tr.${pad(idx + 1, 2)}</div>
+            <button type="button" class="thumb-del" data-idx="${idx}">×</button>
+          </div>
+        `).join('');
+        elThumbsBar.scrollLeft = elThumbsBar.scrollWidth;
+        elBtnSaveDoc.disabled = false;
+        elSaveSub.textContent = `Lưu ${state.currentPages.length} trang & sang bộ ${pad(state.docNumber + 1, 4)}`;
+      }
+
+      const now = Date.now();
+      if (state.accessToken && state.folderId) {
+        if (state.tokenExpiry > 0 && now > state.tokenExpiry) {
+          elAuthStatus.innerHTML = `<span class="dot dot-warn"></span>Token hết hạn (Chờ gia hạn)`;
+        } else {
+          elAuthStatus.innerHTML = `<span class="dot dot-ok"></span>Sẵn sàng đẩy Drive`;
+        }
+      } else {
+        elAuthStatus.innerHTML = `<span class="dot dot-err"></span>Chưa cấu hình Drive`;
+      }
+    }
+
+    elThumbsBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.thumb-del');
+      if (!btn) return;
+      const idx = parseInt(btn.getAttribute('data-idx'), 10);
+      const removed = state.currentPages.splice(idx, 1)[0];
+      if (removed && removed.url) URL.revokeObjectURL(removed.url);
+      updateUI();
+    });
+
+    /*****************************************************************
+     * 2. INDEXEDDB - HÀNG ĐỢI LƯU TẠM AN TOÀN
+     *****************************************************************/
+    function initDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          showToast('Trình duyệt không hỗ trợ IndexedDB!');
+          resolve(null);
+          return;
+        }
+        const req = indexedDB.open('FastScanDriveDB', 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('uploadQueue')) {
+            database.createObjectStore('uploadQueue', { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          refreshQueueCount();
+          resolve(db);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function enqueueFiles(items) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB chưa sẵn sàng'));
+        const tx = db.transaction('uploadQueue', 'readwrite');
+        const store = tx.objectStore('uploadQueue');
+        for (const item of items) {
+          store.add({
+            filename: item.filename,
+            blob: item.blob,
+            folderId: state.folderId,
+            status: 'pending',
+            retries: 0,
+            createdAt: Date.now()
+          });
+        }
+        tx.oncomplete = () => { refreshQueueCount(); resolve(); };
+        tx.onerror = (e) => reject(e);
+      });
+    }
+
+    function getNextPendingItem() {
+      return new Promise((resolve) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('uploadQueue', 'readonly');
+        const req = tx.objectStore('uploadQueue').openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            if (cursor.value.status === 'pending') resolve(cursor.value);
+            else cursor.continue();
+          } else resolve(null);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deleteQueueItem(id) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction('uploadQueue', 'readwrite');
+        tx.objectStore('uploadQueue').delete(id);
+        tx.oncomplete = () => { refreshQueueCount(); resolve(); };
+      });
+    }
+
+    function markItemError(item) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction('uploadQueue', 'readwrite');
+        item.retries = (item.retries || 0) + 1;
+        if (item.retries >= 5) item.status = 'error';
+        tx.objectStore('uploadQueue').put(item);
+        tx.oncomplete = () => { refreshQueueCount(); resolve(); };
+      });
+    }
+
+    function resetErrorItems() {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction('uploadQueue', 'readwrite');
+        const req = tx.objectStore('uploadQueue').openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            const val = cursor.value;
+            if (val.status === 'error') {
+              val.status = 'pending';
+              val.retries = 0;
+              cursor.update(val);
+            }
+            cursor.continue();
+          }
+        };
+        tx.oncomplete = () => { refreshQueueCount(); resolve(); };
+      });
+    }
+
+    function refreshQueueCount() {
+      if (!db) return;
+      const tx = db.transaction('uploadQueue', 'readonly');
+      const req = tx.objectStore('uploadQueue').getAll();
+      req.onsuccess = () => {
+        const all = req.result || [];
+        const pending = all.filter(x => x.status === 'pending').length;
+        const errors = all.filter(x => x.status === 'error').length;
+        elQueueStatus.innerHTML = `Chờ đẩy: <b>${pending}</b> ${errors > 0 ? `(<span style="color:#ef4444">Lỗi: ${errors}</span>)` : ''} | Xong: <b>${state.uploadedCount}</b>`;
+      };
+    }
+
+    /*****************************************************************
+     * 3. QUẢN LÝ CAMERA LIVE & CAMERA HỆ THỐNG (NATIVE)
+     *****************************************************************/
+    function compressSourceToBlob(source, srcW, srcH) {
+      return new Promise((resolve) => {
+        let w = srcW;
+        let h = srcH;
+        const maxDim = state.maxDim;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(source, 0, 0, w, h);
+        canvas.toBlob((blob) => resolve(blob), 'image/jpeg', state.quality);
+      });
+    }
+
+    // Xử lý file ảnh từ Camera hệ thống hoặc Thư viện (dùng createImageBitmap tối ưu RAM)
+    async function processIncomingImageFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        try {
+          if ('createImageBitmap' in window) {
+            const bitmap = await createImageBitmap(file);
+            const blob = await compressSourceToBlob(bitmap, bitmap.width, bitmap.height);
+            bitmap.close();
+            if (blob) {
+              state.currentPages.push({ blob, url: URL.createObjectURL(blob) });
+            }
+          } else {
+            const img = new Image();
+            const objUrl = URL.createObjectURL(file);
+            await new Promise((res) => {
+              img.onload = async () => {
+                const blob = await compressSourceToBlob(img, img.naturalWidth, img.naturalHeight);
+                if (blob) state.currentPages.push({ blob, url: URL.createObjectURL(blob) });
+                URL.revokeObjectURL(objUrl);
+                res();
+              };
+              img.onerror = () => { URL.revokeObjectURL(objUrl); res(); };
+              img.src = objUrl;
+            });
+          }
+        } catch (err) {
+          showToast('Lỗi đọc ảnh: ' + err.message);
+        }
+      }
+      updateUI();
+    }
+
+    function stopLiveCamera() {
+      if (state.activeStream) {
+        state.activeStream.getTracks().forEach(t => t.stop());
+        state.activeStream = null;
+      }
+      video.srcObject = null;
+      state.cameraReady = false;
+    }
+
+    async function startLiveCamera() {
+      stopLiveCamera();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Trình duyệt không hỗ trợ Cam Live, tự động chuyển sang Cam Hệ Thống');
+        switchCameraMode('system');
+        return;
+      }
+
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+            audio: false
+          });
+        } catch (_) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        state.activeStream = stream;
+        video.srcObject = stream;
+        await video.play();
+        state.cameraReady = true;
+      } catch (err) {
+        showToast('Không mở được Cam Live, đã chuyển sang Cam Hệ Thống');
+        switchCameraMode('system');
+      }
+    }
+
+    function switchCameraMode(mode) {
+      state.camMode = mode;
+      localStorage.setItem('scan_camMode', mode);
+      if (mode === 'system') {
+        stopLiveCamera();
+      } else {
+        startLiveCamera();
+      }
+      updateUI();
+    }
+
+    elTabLive.addEventListener('click', () => switchCameraMode('live'));
+    elTabSys.addEventListener('click', () => switchCameraMode('system'));
+
+    // Nút chụp chính (tự động thực thi theo chế độ đang chọn)
+    elBtnCapture.addEventListener('click', async () => {
+      if (state.camMode === 'system') {
+        elSysCamInput.click();
+        return;
+      }
+
+      if (!state.cameraReady || !video.videoWidth) {
+        elSysCamInput.click();
+        return;
+      }
+
+      const flash = document.getElementById('flashOverlay');
+      flash.style.opacity = '0.7';
+      setTimeout(() => flash.style.opacity = '0', 100);
+
+      const blob = await compressSourceToBlob(video, video.videoWidth, video.videoHeight);
+      if (blob) {
+        state.currentPages.push({ blob, url: URL.createObjectURL(blob) });
+        updateUI();
+      }
+    });
+
+    // Nút lớn ở giữa màn hình khi đang ở chế độ Camera Hệ Thống
+    document.getElementById('btnCenterSysCapture').addEventListener('click', () => {
+      elSysCamInput.click();
+    });
+
+    // Nhận ảnh chụp từ Camera hệ thống
+    elSysCamInput.addEventListener('change', async (e) => {
+      await processIncomingImageFiles(e.target.files);
+      elSysCamInput.value = '';
+    });
+
+    // Nhận ảnh chọn từ Thư viện ảnh
+    document.getElementById('btnPickGallery').addEventListener('click', () => elGalleryInput.click());
+    elGalleryInput.addEventListener('change', async (e) => {
+      await processIncomingImageFiles(e.target.files);
+      elGalleryInput.value = '';
+    });
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+      } catch (_) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+
+    /*****************************************************************
+     * 4. LƯU BỘ HỒ SƠ VÀO INDEXEDDB & TĂNG SỐ THỨ TỰ
+     *****************************************************************/
+    elBtnSaveDoc.addEventListener('click', async () => {
+      if (state.currentPages.length === 0) return;
+
+      if (!state.folderId) {
+        showToast('Vui lòng nhập Folder ID trong mục Cài đặt trước!');
+        document.getElementById('settingsModal').classList.add('open');
+        return;
+      }
+
+      const itemsToQueue = state.currentPages.map((p, index) => ({
+        filename: formatFilename(state.machineId, state.docNumber, index + 1),
+        blob: p.blob
+      }));
+
+      state.currentPages.forEach(p => URL.revokeObjectURL(p.url));
+      state.currentPages = [];
+
+      await enqueueFiles(itemsToQueue);
+
+      const savedDoc = pad(state.docNumber, 4);
+      state.docNumber += 1;
+      localStorage.setItem('scan_docNumber', state.docNumber);
+      updateUI();
+      showToast(`Đã lưu bộ ${savedDoc} (${itemsToQueue.length} trang) vào hàng đợi`, true);
+
+      processUploadQueue();
+    });
+
+    /*****************************************************************
+     * 5. GOOGLE DRIVE API v3 MULTIPART UPLOAD
+     *****************************************************************/
+    function loadGoogleScriptAndInit() {
+      if (!state.clientId) return;
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        initGoogleAuth();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.onload = initGoogleAuth;
+      script.onerror = () => showToast('Không tải được thư viện đăng nhập Google (Kiểm tra mạng)');
+      document.head.appendChild(script);
+    }
+
+    function initGoogleAuth() {
+      if (!state.clientId || !window.google || !google.accounts) return;
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: state.clientId,
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (resp) => {
+          if (resp.error) {
+            showToast('Lỗi đăng nhập Google: ' + resp.error);
+            return;
+          }
+          state.accessToken = resp.access_token;
+          state.tokenExpiry = Date.now() + 45 * 60 * 1000;
+          localStorage.setItem('scan_accessToken', state.accessToken);
+          localStorage.setItem('scan_tokenExpiry', state.tokenExpiry);
+          updateUI();
+          showToast('Đã kết nối Google Drive thành công!', true);
+          processUploadQueue();
+        }
+      });
+    }
+
+    setInterval(() => {
+      if (state.clientId && tokenClient && state.tokenExpiry > 0 && Date.now() > state.tokenExpiry) {
+        tokenClient.requestAccessToken({ prompt: '' });
+      }
+    }, 60000);
+
+    async function uploadSingleFileToDrive(item) {
+      const metadata = { name: item.filename, parents: [item.folderId], mimeType: 'image/jpeg' };
+      const boundary = '-------314159265358979323846';
+      const delimiter = `\r\n--${boundary}\r\n`;
+      const closeDelim = `\r\n--${boundary}--`;
+
+      const metadataPart = delimiter + 'Content-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(metadata);
+      const mediaHeader = delimiter + 'Content-Type: image/jpeg\r\n\r\n';
+      const multipartBody = new Blob([metadataPart, mediaHeader, item.blob, closeDelim], {
+        type: `multipart/related; boundary="${boundary}"`
+      });
+
+      const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${state.accessToken}` },
+        body: multipartBody
+      });
+
+      if (response.status === 401) {
+        if (tokenClient) tokenClient.requestAccessToken({ prompt: '' });
+        throw new Error('401 Token hết hạn');
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    }
+
+    async function processUploadQueue() {
+      if (state.isUploading || !db || !state.accessToken) return;
+      state.isUploading = true;
+
+      try {
+        while (true) {
+          const item = await getNextPendingItem();
+          if (!item) break;
+          try {
+            await uploadSingleFileToDrive(item);
+            await deleteQueueItem(item.id);
+            state.uploadedCount += 1;
+            localStorage.setItem('scan_uploadedCount', state.uploadedCount);
+            refreshQueueCount();
+          } catch (err) {
+            await markItemError(item);
+            await new Promise(r => setTimeout(r, 2000));
+          }
+        }
+      } finally {
+        state.isUploading = false;
+      }
+    }
+
+    setInterval(processUploadQueue, 5000);
+
+    /*****************************************************************
+     * 6. SỰ KIỆN GIAO DIỆN & MODAL CÀI ĐẶT
+     *****************************************************************/
+    elMachine.addEventListener('change', (e) => {
+      state.machineId = e.target.value;
+      localStorage.setItem('scan_machineId', state.machineId);
+      updateUI();
+    });
+
+    elDocNum.addEventListener('change', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (val >= 1) {
+        state.docNumber = val;
+        localStorage.setItem('scan_docNumber', state.docNumber);
+        updateUI();
+      }
+    });
+
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      document.getElementById('cfgFolderId').value = state.folderId;
+      document.getElementById('cfgClientId').value = state.clientId;
+      document.getElementById('cfgManualToken').value = state.accessToken;
+      document.getElementById('cfgMaxDim').value = state.maxDim;
+      document.getElementById('cfgQuality').value = state.quality;
+      document.getElementById('settingsModal').classList.add('open');
+    });
+
+    document.getElementById('btnCloseSettings').addEventListener('click', () => {
+      state.folderId = document.getElementById('cfgFolderId').value.trim();
+      state.clientId = document.getElementById('cfgClientId').value.trim();
+      const manualToken = document.getElementById('cfgManualToken').value.trim();
+      if (manualToken && manualToken !== state.accessToken) {
+        state.accessToken = manualToken;
+        state.tokenExpiry = Date.now() + 55 * 60 * 1000;
+      }
+      state.maxDim = parseInt(document.getElementById('cfgMaxDim').value, 10) || 1600;
+      state.quality = parseFloat(document.getElementById('cfgQuality').value) || 0.82;
+
+      localStorage.setItem('scan_folderId', state.folderId);
+      localStorage.setItem('scan_clientId', state.clientId);
+      localStorage.setItem('scan_accessToken', state.accessToken);
+      localStorage.setItem('scan_tokenExpiry', state.tokenExpiry);
+      localStorage.setItem('scan_maxDim', state.maxDim);
+      localStorage.setItem('scan_quality', state.quality);
+
+      loadGoogleScriptAndInit();
+      updateUI();
+      document.getElementById('settingsModal').classList.remove('open');
+      processUploadQueue();
+    });
+
+    document.getElementById('btnGoogleSignIn').addEventListener('click', () => {
+      const cid = document.getElementById('cfgClientId').value.trim();
+      if (!cid) {
+        showToast('Vui lòng nhập Google OAuth Client ID trước!');
+        return;
+      }
+      state.clientId = cid;
+      localStorage.setItem('scan_clientId', cid);
+      if (!tokenClient) {
+        loadGoogleScriptAndInit();
+        showToast('Đang tải thư viện Google, vui lòng bấm lại sau 2 giây...', true);
+        return;
+      }
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    });
+
+    document.getElementById('btnRetryAll').addEventListener('click', async () => {
+      await resetErrorItems();
+      showToast('Đang thử đẩy lại các file lỗi...', true);
+      processUploadQueue();
+    });
+
+    document.getElementById('btnClearUploaded').addEventListener('click', () => {
+      state.uploadedCount = 0;
+      localStorage.setItem('scan_uploadedCount', '0');
+      refreshQueueCount();
+      showToast('Đã đặt lại bộ đếm về 0', true);
+    });
+
+    // Khởi chạy ứng dụng
+    (async function bootstrap() {
+      await initDB();
+      updateUI();
+      if (state.camMode === 'live') {
+        await startLiveCamera();
+      }
+      await requestWakeLock();
+      loadGoogleScriptAndInit();
+      processUploadQueue();
+    })();
+  </script>
+</body>
+</html>
