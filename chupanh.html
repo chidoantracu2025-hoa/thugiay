@@ -18,10 +18,15 @@
       --warning: #d97706;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    html, body {
+      background: var(--bg); color: var(--text);
+      width: 100%; height: 100%; height: 100dvh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
 
     /* Header Bar */
     .topbar {
+      flex-shrink: 0;
       background: var(--panel); border-bottom: 1px solid var(--border);
       padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 10;
     }
@@ -43,6 +48,7 @@
 
     /* Mode Switcher Bar */
     .mode-bar {
+      flex-shrink: 0;
       background: #0b1120; padding: 6px 10px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
@@ -58,6 +64,7 @@
 
     /* Status Strip */
     .status-bar {
+      flex-shrink: 0;
       background: #020617; padding: 5px 12px; font-size: 12px;
       display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
     }
@@ -68,7 +75,8 @@
 
     /* Camera Viewport */
     .camera-wrap {
-      position: relative; flex: 1; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden;
+      position: relative; flex: 1; min-height: 0; background: #000;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
     video { width: 100%; height: 100%; object-fit: cover; }
     .guide-frame {
@@ -109,6 +117,7 @@
 
     /* Thumbnails Strip */
     .thumbs-bar {
+      flex-shrink: 0;
       height: 84px; background: var(--panel); border-top: 1px solid var(--border);
       display: flex; align-items: center; gap: 8px; padding: 6px 12px; overflow-x: auto;
     }
@@ -130,6 +139,7 @@
 
     /* Bottom Action Controls */
     .controls {
+      flex-shrink: 0;
       background: var(--panel); padding: 10px 12px 14px; border-top: 1px solid var(--border);
       display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px;
     }
@@ -162,6 +172,7 @@
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warning { background: var(--warning); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
     .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
     .maintenance-box {
       background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
@@ -767,25 +778,25 @@
     async function uploadSingleFileToDrive(item) {
       const metadata = { name: item.filename, parents: [item.folderId], mimeType: 'image/jpeg' };
       const boundary = '-------314159265358979323846';
-      const delimiter = `
---${boundary}
-`;
-      const closeDelim = `
---${boundary}--`;
+      const delimiter = '\r\n--' + boundary + '\r\n';
+      const closeDelim = '\r\n--' + boundary + '--';
 
-      const metadataPart = delimiter + 'Content-Type: application/json; charset=UTF-8
+      const metadataPart =
+        delimiter +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+        JSON.stringify(metadata);
 
-' + JSON.stringify(metadata);
-      const mediaHeader = delimiter + 'Content-Type: image/jpeg
+      const mediaHeader =
+        delimiter +
+        'Content-Type: image/jpeg\r\n\r\n';
 
-';
       const multipartBody = new Blob([metadataPart, mediaHeader, item.blob, closeDelim], {
-        type: `multipart/related; boundary="${boundary}"`
+        type: 'multipart/related; boundary="' + boundary + '"'
       });
 
       const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${state.accessToken}` },
+        headers: { 'Authorization': 'Bearer ' + state.accessToken },
         body: multipartBody
       });
 
@@ -793,7 +804,7 @@
         if (tokenClient) tokenClient.requestAccessToken({ prompt: '' });
         throw new Error('401 Token hết hạn');
       }
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
       return await response.json();
     }
 
@@ -903,32 +914,26 @@
       showToast('Đã đặt lại bộ đếm về 0', true);
     });
 
-    // Hàm dọn dẹp Cache Storage, Service Workers, Cookies và tải lại trang chống cache
     async function clearBrowserCachesAndReload(wipeAllData = false) {
       try {
-        // 1. Xóa toàn bộ Cache Storage (Cache API)
         if ('caches' in window) {
           const cacheNames = await caches.keys();
           await Promise.all(cacheNames.map(name => caches.delete(name)));
         }
 
-        // 2. Hủy đăng ký toàn bộ Service Workers (nếu có)
         if ('serviceWorker' in navigator) {
           const registrations = await navigator.serviceWorker.getRegistrations();
           await Promise.all(registrations.map(reg => reg.unregister()));
         }
 
-        // 3. Xóa Cookies của domain hiện tại
         document.cookie.split(';').forEach((c) => {
           document.cookie = c
             .replace(/^ +/, '')
             .replace(/=.*/, '=;expires=' + new Date(0).toUTCString() + ';path=/');
         });
 
-        // 4. Xóa sessionStorage
         sessionStorage.clear();
 
-        // 5. Nếu chọn Xóa sạch toàn bộ dữ liệu: xóa luôn localStorage & IndexedDB
         if (wipeAllData) {
           localStorage.clear();
           if (db) {
@@ -955,13 +960,11 @@
       }
     }
 
-    // Nút 1: Xóa Cache Web nhưng giữ lại Folder ID, Client ID và hàng đợi ảnh
     document.getElementById('btnClearBrowserCache').addEventListener('click', async () => {
       if (!confirm('Xóa bộ nhớ đệm (Cache) của trình duyệt và tải lại phiên bản web mới nhất? (Cấu hình Drive và ảnh đang chờ đẩy vẫn được giữ nguyên)')) return;
       await clearBrowserCachesAndReload(false);
     });
 
-    // Nút 2: Xóa sạch toàn bộ dữ liệu ứng dụng (Cache + LocalStorage + IndexedDB + Token)
     document.getElementById('btnFactoryReset').addEventListener('click', async () => {
       if (!confirm('CẢNH BÁO: Thao tác này sẽ xóa toàn bộ Cache, Token đăng nhập, cấu hình Folder ID và cả các ảnh chưa kịp đẩy lên Drive. Bạn chắc chắn muốn tiếp tục?')) return;
       await clearBrowserCachesAndReload(true);
