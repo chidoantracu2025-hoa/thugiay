@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Document Agent Pro V1.0.6 - OpenCV Multi-Method Document Dewarp</title>
+  <title>AI Document Agent Pro V1.0.7 - OpenCV Dewarp &amp; Google Drive API</title>
   <!-- Thư viện PDF-Lib tạo file PDF chuẩn trực tiếp trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <!-- Tesseract.js v5 (WASM Offline OCR tiếng Việt) -->
@@ -534,6 +534,184 @@
       box-shadow: 0 8px 20px rgba(0,0,0,0.4);
     }
     .toast.error { background: #dc2626; }
+
+    /* Google Drive API Panel (V1.0.7) */
+    .drive-card {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .drive-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .drive-badge.ok {
+      background: rgba(22, 163, 74, 0.18);
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+    .drive-badge.warn {
+      background: rgba(217, 119, 6, 0.18);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .drive-badge.err {
+      background: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+    .drive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .drive-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .drive-field label {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .drive-field input,
+    .drive-field select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .drive-field input:focus,
+    .drive-field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .drive-filters-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drive-type-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .type-pill input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+    }
+    .drive-browser {
+      display: none;
+      margin-top: 14px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .drive-browser.show { display: block; }
+    .drive-browser-head {
+      padding: 10px 12px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .drive-breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .drive-list-scroll {
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .drive-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      font-size: 12px;
+    }
+    .drive-row:last-child { border-bottom: none; }
+    .drive-row:hover { background: rgba(56, 189, 248, 0.05); }
+    .drive-row-name {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .drive-row-title {
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .drive-row-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .drive-kind-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .drive-kind-tag.img { color: #86efac; border-color: rgba(74, 222, 128, 0.4); }
+    .drive-kind-tag.pdf { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); }
+    .drive-kind-tag.dir { color: #93c5fd; border-color: rgba(96, 165, 250, 0.4); }
+    @media (max-width: 640px) {
+      .drive-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
+      .drive-row-size { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -541,15 +719,150 @@
   <header>
     <div class="brand">
       <h1>🤖 AI Document Agent Pro</h1>
-      <span class="badge-ai">V1.0.6 • OpenCV + jscanify Adaptive Dewarp</span>
+      <span class="badge-ai">V1.0.7 • OpenCV + jscanify + Google Drive API</span>
     </div>
     <div class="agent-status">
       <span class="dot dot-ready" id="agentDot"></span>
-      <span id="agentStatusText">AI Vision Agent V1.0.6 sẵn sàng</span>
+      <span id="agentStatusText">AI Vision Agent V1.0.7 sẵn sàng</span>
     </div>
   </header>
 
   <main>
+    <!-- Khối 0: Lấy file từ thư mục Google Drive qua API v3 -->
+    <section class="card drive-card">
+      <div class="card-title">
+        <span>☁️ Lấy file từ Google Drive API v3 (Lọc theo loại file &amp; thư mục con)</span>
+        <span class="drive-badge" id="driveAuthBadge">Chưa kết nối Drive</span>
+      </div>
+
+      <details id="driveConfigDetails">
+        <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:10px;">⚙️ Cấu hình kết nối Google Drive API (OAuth Client ID / Token / API Key)</summary>
+        <div class="drive-grid">
+          <div class="drive-field">
+            <label for="driveClientId">Google OAuth Client ID</label>
+            <input type="text" id="driveClientId" placeholder="xxxx.apps.googleusercontent.com" />
+          </div>
+          <div class="drive-field">
+            <label for="driveScope">Phạm vi quyền truy cập Drive</label>
+            <select id="driveScope">
+              <option value="https://www.googleapis.com/auth/drive.readonly" selected>drive.readonly (Khuyên dùng — đọc mọi thư mục được cấp quyền)</option>
+              <option value="https://www.googleapis.com/auth/drive.file">drive.file (Chỉ file/thư mục của ứng dụng)</option>
+              <option value="https://www.googleapis.com/auth/drive">drive (Toàn quyền Google Drive)</option>
+            </select>
+          </div>
+          <div class="drive-field">
+            <label for="driveManualToken">Access Token thủ công (tùy chọn)</label>
+            <input type="text" id="driveManualToken" autocomplete="off" placeholder="ya29.a0..." />
+          </div>
+          <div class="drive-field">
+            <label for="driveApiKey">API Key (tùy chọn, dùng cho thư mục chia sẻ công khai)</label>
+            <input type="text" id="driveApiKey" autocomplete="off" placeholder="AIzaSy... (không cần nếu đã đăng nhập OAuth)" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:4px;margin-bottom:10px;">
+          <button type="button" class="btn-primary" id="btnDriveSignIn">🔑 Đăng nhập Google Drive</button>
+          <button type="button" class="btn-secondary" id="btnDriveSignOut">🔓 Ngắt kết nối</button>
+        </div>
+      </details>
+
+      <div class="drive-grid" style="margin-top:8px;">
+        <div class="drive-field" style="grid-column:span 2;">
+          <label for="driveFolderId">ID hoặc Link thư mục Google Drive nguồn</label>
+          <input type="text" id="driveFolderId" placeholder="Dán link thư mục (https://drive.google.com/drive/folders/...) hoặc Folder ID (để trống = My Drive gốc)" />
+        </div>
+        <div class="drive-field">
+          <label for="driveMaxFiles">Giới hạn số file mỗi lần quét</label>
+          <select id="driveMaxFiles">
+            <option value="100">Tối đa 100 file</option>
+            <option value="300" selected>Tối đa 300 file</option>
+            <option value="500">Tối đa 500 file</option>
+            <option value="1000">Tối đa 1000 file</option>
+            <option value="0">Không giới hạn</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="drive-filters-box">
+        <div style="font-size:12px;font-weight:700;color:#e2e8f0;">🎛️ Thiết lập chỉ lấy các file &amp; thư mục cần thiết:</div>
+        <div class="drive-type-pills">
+          <label class="type-pill"><input type="checkbox" id="fltTypeJpg" checked /> JPG / JPEG</label>
+          <label class="type-pill"><input type="checkbox" id="fltTypePng" checked /> PNG</label>
+          <label class="type-pill"><input type="checkbox" id="fltTypeWebp" checked /> WebP / Ảnh khác</label>
+          <label class="type-pill"><input type="checkbox" id="fltTypePdf" /> PDF (.pdf)</label>
+          <label class="type-pill"><input type="checkbox" id="fltIncludeSubfolders" /> Quét cả thư mục con</label>
+          <label class="type-pill"><input type="checkbox" id="fltShowSubfolders" checked /> Hiện thư mục con để duyệt</label>
+        </div>
+
+        <div class="drive-grid" style="margin-bottom:0;">
+          <div class="drive-field">
+            <label for="fltNameInclude">Chỉ lấy tên file chứa / mẫu (cách nhau bằng dấu phẩy, hỗ trợ *)</label>
+            <input type="text" id="fltNameInclude" placeholder="Ví dụ: M1_, GCN, *trang_01*" />
+          </div>
+          <div class="drive-field">
+            <label for="fltNameExclude">Loại trừ tên file chứa (tùy chọn)</label>
+            <input type="text" id="fltNameExclude" placeholder="Ví dụ: nhap, thumb, BAN_GOC" />
+          </div>
+          <div class="drive-field">
+            <label for="fltCustomExts">Phần mở rộng bổ sung (cách nhau dấu phẩy)</label>
+            <input type="text" id="fltCustomExts" placeholder="Ví dụ: tif, tiff, bmp" />
+          </div>
+          <div class="drive-field">
+            <label for="fltModifiedAfter">Chỉ lấy file sửa đổi từ ngày (tùy chọn)</label>
+            <input type="date" id="fltModifiedAfter" />
+          </div>
+          <div class="drive-field">
+            <label for="fltSubfolderDepth">Độ sâu thư mục con tối đa</label>
+            <select id="fltSubfolderDepth">
+              <option value="1">1 cấp</option>
+              <option value="2">2 cấp</option>
+              <option value="3" selected>3 cấp</option>
+              <option value="5">5 cấp</option>
+              <option value="10">10 cấp</option>
+            </select>
+          </div>
+          <div class="drive-field">
+            <label for="fltPdfMode">Cách xử lý file PDF lấy từ Drive</label>
+            <select id="fltPdfMode">
+              <option value="render_pages" selected>Chuyển trang PDF thành ảnh để AI cắt &amp; OCR</option>
+              <option value="download_only">Chỉ liệt kê để tải về / đóng gói ZIP nguyên bản</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="drive-type-pills" style="padding-top:4px;">
+          <label class="chk-item" style="font-size:12px;">
+            <input type="checkbox" id="chkDriveGroupByFolder" />
+            <span>Gom bộ hồ sơ theo tên thư mục con (khi ảnh không đặt tên theo chuẩn <code>M1_0001_trang_01</code>)</span>
+          </label>
+          <label class="chk-item" style="font-size:12px;">
+            <input type="checkbox" id="chkDriveAutoRunAgent" />
+            <span>Tự động chạy AI Agent cắt &amp; nhận diện ngay sau khi tải file từ Drive</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="btnDriveScanFolder">🔍 Quét danh sách file từ Drive</button>
+        <button type="button" class="btn-purple" id="btnDriveImportSelected" disabled>⬇️ Tải &amp; Nạp file đã chọn vào AI Agent</button>
+        <button type="button" class="btn-success" id="btnDriveDownloadZipSelected" disabled>📦 Tải nguyên bản file đã chọn (.ZIP)</button>
+      </div>
+
+      <div class="drive-browser" id="driveBrowser">
+        <div class="drive-browser-head">
+          <div class="drive-breadcrumb" id="driveBreadcrumb">📁 Thư mục gốc</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span id="driveBrowserSummary" style="color:var(--muted);">0 mục</span>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveUpFolder" disabled>⬆️ Thư mục cha</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectAll">☑️ Chọn tất cả</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectImages">🖼️ Chỉ ảnh</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectPdfs">📄 Chỉ PDF</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveUnselectAll">⬜ Bỏ chọn</button>
+          </div>
+        </div>
+        <div class="drive-list-scroll" id="driveFileList"></div>
+      </div>
+    </section>
+
     <!-- Khối 1: Nạp ảnh & Cấu hình AI Agent -->
     <section class="card">
       <div class="card-title">
@@ -616,7 +929,7 @@
 
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-top">
-          <span id="progressTitle">🤖 AI Agent V1.0.6 đang dò 4 góc & nắn thẳng tài liệu...</span>
+          <span id="progressTitle">🤖 AI Agent V1.0.7 đang xử lý...</span>
           <span id="progressCount" style="color:var(--accent);">0 / 0</span>
         </div>
         <div class="progress-bar">
@@ -643,7 +956,7 @@
 
       <div class="sets-container" id="setsContainer">
         <div style="text-align:center;padding:40px 20px;color:var(--muted);">
-          Chưa có dữ liệu. Hãy chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.6 tự động cắt và gom thành từng bộ PDF.
+          Chưa có dữ liệu. Hãy lấy file từ Google Drive ở trên hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.7 tự động cắt và gom thành từng bộ PDF.
         </div>
       </div>
     </section>
@@ -678,7 +991,7 @@
 
   <script>
     /*****************************************************************
-     * 1. TRẠNG THÁI HỆ THỐNG V1.0.6
+     * 1. TRẠNG THÁI HỆ THỐNG V1.0.7 (GIỮ NGUYÊN LÕI NHẬN DIỆN V1.0.6)
      *****************************************************************/
     const appState = {
       pages: [],
@@ -692,6 +1005,839 @@
       opencvReady: false,
       scanner: null
     };
+
+    /*****************************************************************
+     * 1B. KẾT NỐI GOOGLE DRIVE API v3 & BỘ LỌC FILE (V1.0.7)
+     *****************************************************************/
+    const DRIVE_CFG_PREFIX = 'aiDocAgent:v107:drive:';
+    function readDriveCfg(key, fallback = '') {
+      try {
+        const val = localStorage.getItem(DRIVE_CFG_PREFIX + key);
+        return val === null ? fallback : val;
+      } catch (_) { return fallback; }
+    }
+    function writeDriveCfg(key, val) {
+      try {
+        const str = val === undefined || val === null ? '' : String(val);
+        if (str === '') localStorage.removeItem(DRIVE_CFG_PREFIX + key);
+        else localStorage.setItem(DRIVE_CFG_PREFIX + key, str);
+      } catch (_) {}
+    }
+    function parseDriveFolderId(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return 'root';
+      if (text.toLowerCase() === 'root') return 'root';
+      const folderMatch = text.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderMatch) return folderMatch[1];
+      const idMatch = text.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch) return idMatch[1];
+      return text;
+    }
+
+    const driveState = {
+      clientId: readDriveCfg('clientId', ''),
+      scope: readDriveCfg('scope', 'https://www.googleapis.com/auth/drive.readonly'),
+      accessToken: readDriveCfg('accessToken', ''),
+      tokenExpiry: Number(readDriveCfg('tokenExpiry', '0')) || 0,
+      apiKey: readDriveCfg('apiKey', ''),
+      folderInput: readDriveCfg('folderId', ''),
+      userEmail: readDriveCfg('userEmail', ''),
+      tokenClient: null,
+      tokenClientKey: '',
+      pendingTokenRequest: null,
+      gsiPromise: null,
+      pdfJsPromise: null,
+      folderStack: [], // [{ id, name }]
+      scannedEntries: [], // Toàn bộ file & folder quét được
+      filteredEntries: [], // Danh sách sau khi áp dụng bộ lọc
+      selectedIds: new Set(),
+      isScanning: false
+    };
+
+    function syncDriveUiFromState() {
+      const map = {
+        driveClientId: driveState.clientId,
+        driveScope: driveState.scope,
+        driveManualToken: driveState.accessToken,
+        driveApiKey: driveState.apiKey,
+        driveFolderId: driveState.folderInput,
+        driveMaxFiles: readDriveCfg('maxFiles', '300'),
+        fltNameInclude: readDriveCfg('nameInclude', ''),
+        fltNameExclude: readDriveCfg('nameExclude', ''),
+        fltCustomExts: readDriveCfg('customExts', ''),
+        fltModifiedAfter: readDriveCfg('modifiedAfter', ''),
+        fltSubfolderDepth: readDriveCfg('subfolderDepth', '3'),
+        fltPdfMode: readDriveCfg('pdfMode', 'render_pages')
+      };
+      Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      const checks = {
+        fltTypeJpg: readDriveCfg('typeJpg', '1') !== '0',
+        fltTypePng: readDriveCfg('typePng', '1') !== '0',
+        fltTypeWebp: readDriveCfg('typeWebp', '1') !== '0',
+        fltTypePdf: readDriveCfg('typePdf', '0') === '1',
+        fltIncludeSubfolders: readDriveCfg('includeSubfolders', '0') === '1',
+        fltShowSubfolders: readDriveCfg('showSubfolders', '1') !== '0',
+        chkDriveGroupByFolder: readDriveCfg('groupByFolder', '0') === '1',
+        chkDriveAutoRunAgent: readDriveCfg('autoRunAgent', '0') === '1'
+      };
+      Object.entries(checks).forEach(([id, checked]) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = checked;
+      });
+      updateDriveAuthBadge();
+    }
+
+    function saveDriveUiToState() {
+      const getVal = id => (document.getElementById(id)?.value || '').trim();
+      const getChk = id => Boolean(document.getElementById(id)?.checked);
+
+      driveState.clientId = getVal('driveClientId');
+      driveState.scope = getVal('driveScope') || 'https://www.googleapis.com/auth/drive.readonly';
+      driveState.apiKey = getVal('driveApiKey');
+      driveState.folderInput = getVal('driveFolderId');
+      const parsedId = parseDriveFolderId(driveState.folderInput);
+      if (driveState.folderInput && parsedId !== 'root' && driveState.folderInput !== parsedId) {
+        driveState.folderInput = parsedId;
+        const folderEl = document.getElementById('driveFolderId');
+        if (folderEl) folderEl.value = parsedId;
+      }
+
+      const manualToken = getVal('driveManualToken');
+      if (manualToken !== driveState.accessToken) {
+        driveState.accessToken = manualToken;
+        driveState.tokenExpiry = manualToken ? Date.now() + 55 * 60 * 1000 : 0;
+        driveState.userEmail = '';
+        writeDriveCfg('accessToken', driveState.accessToken);
+        writeDriveCfg('tokenExpiry', driveState.tokenExpiry || '');
+        writeDriveCfg('userEmail', '');
+      }
+
+      writeDriveCfg('clientId', driveState.clientId);
+      writeDriveCfg('scope', driveState.scope);
+      writeDriveCfg('apiKey', driveState.apiKey);
+      writeDriveCfg('folderId', driveState.folderInput);
+      writeDriveCfg('maxFiles', getVal('driveMaxFiles') || '300');
+      writeDriveCfg('typeJpg', getChk('fltTypeJpg') ? '1' : '0');
+      writeDriveCfg('typePng', getChk('fltTypePng') ? '1' : '0');
+      writeDriveCfg('typeWebp', getChk('fltTypeWebp') ? '1' : '0');
+      writeDriveCfg('typePdf', getChk('fltTypePdf') ? '1' : '0');
+      writeDriveCfg('includeSubfolders', getChk('fltIncludeSubfolders') ? '1' : '0');
+      writeDriveCfg('showSubfolders', getChk('fltShowSubfolders') ? '1' : '0');
+      writeDriveCfg('nameInclude', getVal('fltNameInclude'));
+      writeDriveCfg('nameExclude', getVal('fltNameExclude'));
+      writeDriveCfg('customExts', getVal('fltCustomExts'));
+      writeDriveCfg('modifiedAfter', getVal('fltModifiedAfter'));
+      writeDriveCfg('subfolderDepth', getVal('fltSubfolderDepth') || '3');
+      writeDriveCfg('pdfMode', getVal('fltPdfMode') || 'render_pages');
+      writeDriveCfg('groupByFolder', getChk('chkDriveGroupByFolder') ? '1' : '0');
+      writeDriveCfg('autoRunAgent', getChk('chkDriveAutoRunAgent') ? '1' : '0');
+
+      updateDriveAuthBadge();
+    }
+
+    function isDriveTokenValid() {
+      return Boolean(driveState.accessToken && (!driveState.tokenExpiry || Date.now() < driveState.tokenExpiry - 15000));
+    }
+
+    function updateDriveAuthBadge(customText, tone) {
+      const badge = document.getElementById('driveAuthBadge');
+      if (!badge) return;
+      if (customText) {
+        badge.textContent = customText;
+        badge.className = 'drive-badge ' + (tone || '');
+        return;
+      }
+      if (isDriveTokenValid()) {
+        badge.textContent = driveState.userEmail ? `Đã kết nối: ${driveState.userEmail}` : 'Đã kết nối Google Drive';
+        badge.className = 'drive-badge ok';
+      } else if (driveState.accessToken) {
+        badge.textContent = 'Token hết hạn (chờ gia hạn)';
+        badge.className = 'drive-badge warn';
+      } else if (driveState.apiKey) {
+        badge.textContent = 'Chế độ API Key (thư mục công khai)';
+        badge.className = 'drive-badge warn';
+      } else if (driveState.clientId) {
+        badge.textContent = 'Đã lưu Client ID (bấm Đăng nhập)';
+        badge.className = 'drive-badge warn';
+      } else {
+        badge.textContent = 'Chưa kết nối Drive';
+        badge.className = 'drive-badge';
+      }
+    }
+
+    function ensureGsiLoaded() {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        return Promise.resolve(true);
+      }
+      if (!driveState.gsiPromise) {
+        driveState.gsiPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://accounts.google.com/gsi/client';
+          script.async = true;
+          script.defer = true;
+          script.onload = () => {
+            if (window.google && window.google.accounts && window.google.accounts.oauth2) resolve(true);
+            else {
+              driveState.gsiPromise = null;
+              reject(new Error('Google Identity Services chưa sẵn sàng.'));
+            }
+          };
+          script.onerror = () => {
+            driveState.gsiPromise = null;
+            reject(new Error('Không tải được thư viện đăng nhập Google (kiểm tra mạng).'));
+          };
+          document.head.appendChild(script);
+        });
+      }
+      return driveState.gsiPromise;
+    }
+
+    async function getDriveTokenClient() {
+      if (!driveState.clientId) throw new Error('Vui lòng nhập Google OAuth Client ID trong phần Cấu hình kết nối.');
+      if (location.protocol === 'file:') {
+        throw new Error('Đăng nhập OAuth yêu cầu chạy qua http:// hoặc https:// (hoặc dán Access Token thủ công).');
+      }
+      await ensureGsiLoaded();
+      const key = `${driveState.clientId}::${driveState.scope}`;
+      if (!driveState.tokenClient || driveState.tokenClientKey !== key) {
+        driveState.tokenClientKey = key;
+        driveState.tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: driveState.clientId,
+          scope: driveState.scope,
+          callback: resp => {
+            const pending = driveState.pendingTokenRequest;
+            driveState.pendingTokenRequest = null;
+            if (pending) clearTimeout(pending.timer);
+            if (!resp || resp.error || !resp.access_token) {
+              const err = new Error(resp && (resp.error_description || resp.error) || 'Không nhận được Access Token.');
+              if (pending) pending.reject(err);
+              return;
+            }
+            const expiresInSec = Number(resp.expires_in) || 3600;
+            driveState.accessToken = resp.access_token;
+            driveState.tokenExpiry = Date.now() + Math.max(60, expiresInSec - 120) * 1000;
+            writeDriveCfg('accessToken', driveState.accessToken);
+            writeDriveCfg('tokenExpiry', driveState.tokenExpiry);
+            const tokenEl = document.getElementById('driveManualToken');
+            if (tokenEl) tokenEl.value = driveState.accessToken;
+            updateDriveAuthBadge();
+            if (pending) pending.resolve(driveState.accessToken);
+          },
+          error_callback: err => {
+            const pending = driveState.pendingTokenRequest;
+            driveState.pendingTokenRequest = null;
+            if (pending) {
+              clearTimeout(pending.timer);
+              pending.reject(new Error(err && (err.message || err.type) || 'Đã hủy cửa sổ đăng nhập Google.'));
+            }
+          }
+        });
+      }
+      return driveState.tokenClient;
+    }
+
+    async function requestDriveAccessToken(promptMode = '') {
+      const client = await getDriveTokenClient();
+      if (driveState.pendingTokenRequest) throw new Error('Đang có yêu cầu đăng nhập Google khác đang chờ.');
+      const timeoutMs = promptMode === '' ? 8000 : 90000;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (driveState.pendingTokenRequest && driveState.pendingTokenRequest.reject === reject) {
+            driveState.pendingTokenRequest = null;
+            reject(new Error('Hết thời gian chờ xác thực Google Drive.'));
+          }
+        }, timeoutMs);
+        driveState.pendingTokenRequest = { resolve, reject, timer };
+        try {
+          client.requestAccessToken({ prompt: promptMode });
+        } catch (err) {
+          clearTimeout(timer);
+          driveState.pendingTokenRequest = null;
+          reject(err);
+        }
+      });
+    }
+
+    async function getDriveAuthMode() {
+      if (isDriveTokenValid()) return { type: 'bearer', value: driveState.accessToken };
+      if (driveState.clientId && location.protocol !== 'file:') {
+        const token = await requestDriveAccessToken('');
+        return { type: 'bearer', value: token };
+      }
+      if (driveState.apiKey) return { type: 'key', value: driveState.apiKey };
+      throw new Error('Chưa kết nối Google Drive. Hãy nhập Client ID và bấm "Đăng nhập Google Drive" (hoặc nhập Access Token / API Key).');
+    }
+
+    async function driveFetchRaw(url, options = {}, retryOn401 = true) {
+      let auth = await getDriveAuthMode();
+      const buildUrl = () => {
+        if (auth.type !== 'key') return url;
+        return url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(auth.value);
+      };
+      const send = () => fetch(buildUrl(), {
+        ...options,
+        headers: auth.type === 'bearer'
+          ? { ...(options.headers || {}), Authorization: `Bearer ${auth.value}` }
+          : (options.headers || {})
+      });
+      let res = await send();
+      if (res.status === 401 && retryOn401 && auth.type === 'bearer' && driveState.clientId && location.protocol !== 'file:') {
+        driveState.accessToken = '';
+        driveState.tokenExpiry = 0;
+        writeDriveCfg('accessToken', '');
+        writeDriveCfg('tokenExpiry', '');
+        const newToken = await requestDriveAccessToken('');
+        auth = { type: 'bearer', value: newToken };
+        res = await send();
+      }
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const errData = await res.json();
+          if (errData && errData.error && errData.error.message) detail = errData.error.message;
+        } catch (_) {}
+        const err = new Error(`Drive API (${res.status}): ${detail}`);
+        err.status = res.status;
+        throw err;
+      }
+      return res;
+    }
+
+    async function driveFetchJson(url, options = {}) {
+      const res = await driveFetchRaw(url, options);
+      return res.json();
+    }
+
+    function classifyDriveEntryKind(entry) {
+      const mime = String(entry.mimeType || '').toLowerCase();
+      const name = String(entry.name || '').toLowerCase();
+      if (mime === 'application/vnd.google-apps.folder') return 'dir';
+      if (mime === 'application/pdf' || /\.pdf$/i.test(name)) return 'pdf';
+      if (mime === 'image/jpeg' || /\.jpe?g$/i.test(name)) return 'jpg';
+      if (mime === 'image/png' || /\.png$/i.test(name)) return 'png';
+      if (mime === 'image/webp' || /\.(webp|gif|bmp|heic|heif)$/i.test(name) || mime.startsWith('image/')) return 'webp';
+      return 'other';
+    }
+
+    function wildcardToRegExp(pattern) {
+      const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+      return new RegExp(escaped, 'i');
+    }
+
+    function parseFilterTokens(raw) {
+      return String(raw || '').split(',').map(s => s.trim()).filter(Boolean).map(token => ({
+        raw: token.toLowerCase(),
+        regex: /[*?]/.test(token) ? wildcardToRegExp(token) : null
+      }));
+    }
+
+    function tokenMatchesText(token, name, path) {
+      if (token.regex) return token.regex.test(name) || token.regex.test(path);
+      return name.toLowerCase().includes(token.raw) || path.toLowerCase().includes(token.raw);
+    }
+
+    function matchesDriveFilters(entry) {
+      const kind = entry.kind;
+      const showDirs = document.getElementById('fltShowSubfolders')?.checked;
+      const includeTokens = parseFilterTokens(document.getElementById('fltNameInclude')?.value);
+      const excludeTokens = parseFilterTokens(document.getElementById('fltNameExclude')?.value);
+
+      if (kind === 'dir') {
+        if (!showDirs) return false;
+        if (excludeTokens.length && excludeTokens.some(t => tokenMatchesText(t, entry.name, entry.path))) return false;
+        return true;
+      }
+
+      const allowJpg = document.getElementById('fltTypeJpg')?.checked;
+      const allowPng = document.getElementById('fltTypePng')?.checked;
+      const allowWebp = document.getElementById('fltTypeWebp')?.checked;
+      const allowPdf = document.getElementById('fltTypePdf')?.checked;
+      const customExts = String(document.getElementById('fltCustomExts')?.value || '')
+        .split(',').map(s => s.trim().replace(/^\./, '').toLowerCase()).filter(Boolean);
+      const extMatch = entry.name.toLowerCase().match(/\.([a-z0-9]+)$/);
+      const fileExt = extMatch ? extMatch[1] : '';
+
+      let typeOk = false;
+      if (kind === 'jpg' && allowJpg) typeOk = true;
+      else if (kind === 'png' && allowPng) typeOk = true;
+      else if (kind === 'webp' && allowWebp) typeOk = true;
+      else if (kind === 'pdf' && allowPdf) typeOk = true;
+      if (!typeOk && customExts.length && fileExt && customExts.includes(fileExt)) typeOk = true;
+      if (!typeOk) return false;
+
+      if (includeTokens.length && !includeTokens.some(t => tokenMatchesText(t, entry.name, entry.path))) return false;
+      if (excludeTokens.length && excludeTokens.some(t => tokenMatchesText(t, entry.name, entry.path))) return false;
+
+      const dateAfter = document.getElementById('fltModifiedAfter')?.value;
+      if (dateAfter && entry.modifiedTime) {
+        const minTs = Date.parse(dateAfter + 'T00:00:00');
+        const fileTs = Date.parse(entry.modifiedTime);
+        if (Number.isFinite(minTs) && Number.isFinite(fileTs) && fileTs < minTs) return false;
+      }
+      return true;
+    }
+
+    function formatBytes(bytes) {
+      const n = Number(bytes || 0);
+      if (!n) return '---';
+      if (n < 1024) return n + ' B';
+      if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1048576).toFixed(2) + ' MB';
+    }
+
+    function applyDriveFilters(preserveSelection = true) {
+      const prevSelected = preserveSelection ? new Set(driveState.selectedIds) : new Set();
+      driveState.filteredEntries = driveState.scannedEntries.filter(matchesDriveFilters);
+      driveState.selectedIds = new Set();
+      for (const entry of driveState.filteredEntries) {
+        if (entry.kind === 'dir') continue;
+        if (!preserveSelection || prevSelected.has(entry.id)) {
+          driveState.selectedIds.add(entry.id);
+        }
+      }
+      renderDriveBrowser();
+    }
+
+    function renderDriveBrowser() {
+      const browser = document.getElementById('driveBrowser');
+      const listEl = document.getElementById('driveFileList');
+      const summaryEl = document.getElementById('driveBrowserSummary');
+      const breadcrumbEl = document.getElementById('driveBreadcrumb');
+      const btnUp = document.getElementById('btnDriveUpFolder');
+      if (!browser || !listEl) return;
+
+      browser.classList.add('show');
+      if (driveState.folderStack.length) {
+        breadcrumbEl.innerHTML = '📁 ' + driveState.folderStack.map(item => escapeHtml(item.name)).join(' / ');
+        btnUp.disabled = driveState.folderStack.length <= 1;
+      } else {
+        breadcrumbEl.textContent = '📁 Thư mục Drive';
+        btnUp.disabled = true;
+      }
+
+      const items = driveState.filteredEntries;
+      const files = items.filter(e => e.kind !== 'dir');
+      const dirs = items.filter(e => e.kind === 'dir');
+      const selectedFiles = files.filter(e => driveState.selectedIds.has(e.id));
+      const totalSelectedBytes = selectedFiles.reduce((sum, e) => sum + Number(e.size || 0), 0);
+
+      summaryEl.textContent = `${files.length} file phù hợp • ${dirs.length} thư mục con • Đã chọn ${selectedFiles.length} (${formatBytes(totalSelectedBytes)})`;
+      document.getElementById('btnDriveImportSelected').disabled = selectedFiles.length === 0;
+      document.getElementById('btnDriveDownloadZipSelected').disabled = selectedFiles.length === 0;
+
+      if (!items.length) {
+        listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;">Không có file hoặc thư mục con nào khớp bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(entry => {
+        const isDir = entry.kind === 'dir';
+        const checked = !isDir && driveState.selectedIds.has(entry.id) ? 'checked' : '';
+        const icon = isDir ? '📁' : entry.kind === 'pdf' ? '📄' : '🖼️';
+        const tagClass = isDir ? 'dir' : entry.kind === 'pdf' ? 'pdf' : 'img';
+        const tagLabel = isDir ? 'Thư mục' : entry.kind.toUpperCase();
+        const modStr = entry.modifiedTime ? new Date(entry.modifiedTime).toLocaleDateString('vi-VN') : '';
+        const subLine = [entry.path !== entry.name ? entry.path : '', modStr].filter(Boolean).join(' • ');
+
+        return `
+          <div class="drive-row">
+            ${isDir
+              ? `<span style="text-align:center;">📁</span>`
+              : `<input type="checkbox" class="drive-item-chk" data-entry-id="${escapeHtml(entry.id)}" ${checked} />`}
+            <div class="drive-row-name">
+              <div class="drive-row-title" title="${escapeHtml(entry.path)}">${icon} ${escapeHtml(entry.name)}</div>
+              ${subLine ? `<div class="drive-row-sub">${escapeHtml(subLine)}</div>` : ''}
+            </div>
+            <span class="drive-row-size" style="color:var(--muted);font-size:11px;">${isDir ? '' : formatBytes(entry.size)}</span>
+            ${isDir
+              ? `<button type="button" class="btn-secondary drive-open-dir-btn" style="padding:4px 8px;font-size:11px;" data-entry-id="${escapeHtml(entry.id)}" data-entry-name="${escapeHtml(entry.name)}">Mở thư mục</button>`
+              : `<span class="drive-kind-tag ${tagClass}">${tagLabel}</span>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('driveFileList').addEventListener('change', (e) => {
+      const chk = e.target.closest('.drive-item-chk');
+      if (!chk) return;
+      const id = chk.getAttribute('data-entry-id');
+      if (!id) return;
+      if (chk.checked) driveState.selectedIds.add(id);
+      else driveState.selectedIds.delete(id);
+      renderDriveBrowser();
+    });
+
+    document.getElementById('driveFileList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.drive-open-dir-btn');
+      if (!btn || driveState.isScanning) return;
+      const folderId = btn.getAttribute('data-entry-id');
+      const folderName = btn.getAttribute('data-entry-name') || folderId;
+      if (!folderId) return;
+      document.getElementById('driveFolderId').value = folderId;
+      saveDriveUiToState();
+      scanDriveFolder(folderId, { pushName: folderName });
+    });
+
+    async function scanDriveFolder(targetFolderId, navOptions = {}) {
+      if (driveState.isScanning) return;
+      driveState.isScanning = true;
+      saveDriveUiToState();
+      const folderId = targetFolderId || parseDriveFolderId(driveState.folderInput);
+      const includeSubfolders = document.getElementById('fltIncludeSubfolders').checked;
+      const maxDepth = Math.max(1, parseInt(document.getElementById('fltSubfolderDepth').value || '3', 10));
+      const maxFiles = parseInt(document.getElementById('driveMaxFiles').value || '300', 10);
+
+      setAgentBusy(true, 'Đang quét danh sách file từ Google Drive...');
+      const btnScan = document.getElementById('btnDriveScanFolder');
+      btnScan.disabled = true;
+
+      try {
+        let rootName = folderId === 'root' ? 'My Drive (Gốc)' : (navOptions.pushName || folderId);
+        if (folderId !== 'root') {
+          const meta = await driveFetchJson(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed&supportsAllDrives=true`
+          );
+          if (!meta || meta.trashed) throw new Error('Thư mục Google Drive không tồn tại hoặc đã bị xóa.');
+          if (meta.mimeType !== 'application/vnd.google-apps.folder') throw new Error('ID vừa nhập không phải là thư mục Google Drive.');
+          rootName = meta.name || rootName;
+        }
+
+        if (navOptions.pushName) {
+          driveState.folderStack.push({ id: folderId, name: rootName });
+        } else if (navOptions.popToParent) {
+          // Đã pop ở handler trước khi gọi
+        } else {
+          driveState.folderStack = [{ id: folderId, name: rootName }];
+        }
+
+        const collected = [];
+        let fileCount = 0;
+        const queue = [{ id: folderId, prefix: '', folderName: '', depth: 0 }];
+        const visitedFolders = new Set([folderId]);
+
+        while (queue.length > 0) {
+          if (maxFiles > 0 && fileCount >= maxFiles) break;
+          const current = queue.shift();
+          let pageToken = '';
+
+          do {
+            const q = `'${current.id.replace(/'/g, "\\'")}' in parents and trashed = false`;
+            let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,shortcutDetails(targetId,targetMimeType))')}&pageSize=1000&orderBy=folder,name&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+            if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
+
+            const data = await driveFetchJson(url);
+            const items = Array.isArray(data.files) ? data.files : [];
+
+            for (const rawItem of items) {
+              const isShortcut = rawItem.mimeType === 'application/vnd.google-apps.shortcut' && rawItem.shortcutDetails;
+              const effectiveId = isShortcut ? (rawItem.shortcutDetails.targetId || rawItem.id) : rawItem.id;
+              const effectiveMime = isShortcut ? (rawItem.shortcutDetails.targetMimeType || rawItem.mimeType) : rawItem.mimeType;
+              const relPath = current.prefix ? `${current.prefix}/${rawItem.name}` : rawItem.name;
+              const entry = {
+                id: effectiveId,
+                name: rawItem.name,
+                mimeType: effectiveMime,
+                size: Number(rawItem.size || 0),
+                modifiedTime: rawItem.modifiedTime || '',
+                webViewLink: rawItem.webViewLink || '',
+                path: relPath,
+                parentFolderName: current.folderName,
+                depth: current.depth
+              };
+              entry.kind = classifyDriveEntryKind(entry);
+              collected.push(entry);
+
+              if (entry.kind === 'dir') {
+                if (includeSubfolders && current.depth < maxDepth && !visitedFolders.has(entry.id)) {
+                  visitedFolders.add(entry.id);
+                  queue.push({ id: entry.id, prefix: relPath, folderName: entry.name, depth: current.depth + 1 });
+                }
+              } else {
+                fileCount++;
+                if (maxFiles > 0 && fileCount >= maxFiles) break;
+              }
+            }
+            pageToken = data.nextPageToken || '';
+          } while (pageToken && (maxFiles === 0 || fileCount < maxFiles));
+        }
+
+        collected.sort((a, b) => {
+          if (a.kind === 'dir' && b.kind !== 'dir') return -1;
+          if (a.kind !== 'dir' && b.kind === 'dir') return 1;
+          return a.path.localeCompare(b.path, undefined, { numeric: true });
+        });
+
+        driveState.scannedEntries = collected;
+        applyDriveFilters(false);
+        showToast(`Đã quét ${collected.filter(x => x.kind !== 'dir').length} file từ Google Drive!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi quét Google Drive: ' + err.message, true);
+      } finally {
+        driveState.isScanning = false;
+        btnScan.disabled = false;
+        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+      }
+    }
+
+    async function ensurePdfJsLoaded() {
+      if (window.pdfjsLib) return window.pdfjsLib;
+      if (!driveState.pdfJsPromise) {
+        driveState.pdfJsPromise = loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js')
+          .then(() => {
+            if (!window.pdfjsLib) throw new Error('Không khởi tạo được PDF.js');
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            return window.pdfjsLib;
+          })
+          .catch(err => {
+            driveState.pdfJsPromise = null;
+            throw err;
+          });
+      }
+      return driveState.pdfJsPromise;
+    }
+
+    async function renderPdfBlobToImageFiles(pdfBlob, pdfFilename, folderName) {
+      const pdfjs = await ensurePdfJsLoaded();
+      const buffer = await pdfBlob.arrayBuffer();
+      const pdfDoc = await pdfjs.getDocument({ data: buffer }).promise;
+      const baseName = pdfFilename.replace(/\.pdf$/i, '');
+      const outFiles = [];
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 2.0 });
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const imgBlob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.93));
+        const pageFile = new File([imgBlob], `${baseName}_trang_${String(pageNum).padStart(2, '0')}.jpg`, { type: 'image/jpeg' });
+        pageFile.driveSubfolderName = folderName || baseName;
+        outFiles.push(pageFile);
+      }
+      canvas.width = canvas.height = 0;
+      return outFiles;
+    }
+
+    async function downloadDriveEntriesWithProgress(entries) {
+      const progWrap = document.getElementById('progressWrap');
+      const progFill = document.getElementById('progressFill');
+      const progCount = document.getElementById('progressCount');
+      const progDetail = document.getElementById('progressDetail');
+      progWrap.classList.add('show');
+
+      const results = new Array(entries.length);
+      let completed = 0;
+      let cursor = 0;
+      const concurrency = Math.min(3, entries.length);
+
+      async function worker() {
+        while (cursor < entries.length) {
+          const idx = cursor++;
+          const item = entries[idx];
+          const res = await driveFetchRaw(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}?alt=media&supportsAllDrives=true`);
+          const blob = await res.blob();
+          results[idx] = { item, blob };
+          completed++;
+          progCount.textContent = `${completed} / ${entries.length}`;
+          progFill.style.width = `${Math.round((completed / entries.length) * 100)}%`;
+          progDetail.textContent = `Đang tải từ Drive (${completed}/${entries.length}): ${item.name}...`;
+        }
+      }
+
+      try {
+        await Promise.all(Array.from({ length: concurrency }, worker));
+        return results;
+      } finally {
+        progWrap.classList.remove('show');
+      }
+    }
+
+    document.getElementById('btnDriveSignIn').addEventListener('click', async () => {
+      saveDriveUiToState();
+      try {
+        await requestDriveAccessToken(driveState.accessToken ? 'select_account' : 'consent');
+        const about = await driveFetchJson('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)');
+        driveState.userEmail = about?.user?.emailAddress || about?.user?.displayName || '';
+        writeDriveCfg('userEmail', driveState.userEmail);
+        updateDriveAuthBadge();
+        showToast('Đã kết nối Google Drive thành công!');
+      } catch (err) {
+        updateDriveAuthBadge('Đăng nhập Drive lỗi', 'err');
+        showToast('Lỗi đăng nhập Drive: ' + err.message, true);
+      }
+    });
+
+    document.getElementById('btnDriveSignOut').addEventListener('click', () => {
+      const oldToken = driveState.accessToken;
+      driveState.accessToken = '';
+      driveState.tokenExpiry = 0;
+      driveState.userEmail = '';
+      writeDriveCfg('accessToken', '');
+      writeDriveCfg('tokenExpiry', '');
+      writeDriveCfg('userEmail', '');
+      const tokenEl = document.getElementById('driveManualToken');
+      if (tokenEl) tokenEl.value = '';
+      if (oldToken && window.google?.accounts?.oauth2?.revoke) {
+        try { window.google.accounts.oauth2.revoke(oldToken, () => {}); } catch (_) {}
+      }
+      updateDriveAuthBadge();
+      showToast('Đã ngắt kết nối Google Drive.');
+    });
+
+    document.getElementById('btnDriveScanFolder').addEventListener('click', () => scanDriveFolder());
+    document.getElementById('btnDriveUpFolder').addEventListener('click', () => {
+      if (driveState.folderStack.length <= 1) return;
+      driveState.folderStack.pop();
+      const parent = driveState.folderStack[driveState.folderStack.length - 1];
+      document.getElementById('driveFolderId').value = parent.id === 'root' ? '' : parent.id;
+      saveDriveUiToState();
+      scanDriveFolder(parent.id, { popToParent: true });
+    });
+    document.getElementById('btnDriveSelectAll').addEventListener('click', () => {
+      driveState.filteredEntries.filter(e => e.kind !== 'dir').forEach(e => driveState.selectedIds.add(e.id));
+      renderDriveBrowser();
+    });
+    document.getElementById('btnDriveSelectImages').addEventListener('click', () => {
+      driveState.selectedIds.clear();
+      driveState.filteredEntries.filter(e => ['jpg', 'png', 'webp'].includes(e.kind)).forEach(e => driveState.selectedIds.add(e.id));
+      renderDriveBrowser();
+    });
+    document.getElementById('btnDriveSelectPdfs').addEventListener('click', () => {
+      driveState.selectedIds.clear();
+      driveState.filteredEntries.filter(e => e.kind === 'pdf').forEach(e => driveState.selectedIds.add(e.id));
+      renderDriveBrowser();
+    });
+    document.getElementById('btnDriveUnselectAll').addEventListener('click', () => {
+      driveState.selectedIds.clear();
+      renderDriveBrowser();
+    });
+
+    document.getElementById('btnDriveImportSelected').addEventListener('click', async () => {
+      const selected = driveState.filteredEntries.filter(e => e.kind !== 'dir' && driveState.selectedIds.has(e.id));
+      if (!selected.length) return;
+      const pdfMode = document.getElementById('fltPdfMode').value;
+      const groupByFolder = document.getElementById('chkDriveGroupByFolder').checked;
+      const autoRun = document.getElementById('chkDriveAutoRunAgent').checked;
+
+      setAgentBusy(true, `Đang tải ${selected.length} file từ Google Drive...`);
+      document.getElementById('btnDriveImportSelected').disabled = true;
+
+      try {
+        const downloaded = await downloadDriveEntriesWithProgress(selected);
+        const filesToImport = [];
+        let skippedPdfCount = 0;
+
+        for (const { item, blob } of downloaded) {
+          if (item.kind === 'pdf') {
+            if (pdfMode === 'render_pages') {
+              setAgentBusy(true, `Đang tách trang PDF: ${item.name}...`);
+              const pdfImages = await renderPdfBlobToImageFiles(blob, item.name, item.parentFolderName);
+              filesToImport.push(...pdfImages);
+            } else {
+              skippedPdfCount++;
+            }
+          } else {
+            const imgFile = new File([blob], item.name, {
+              type: item.mimeType && item.mimeType.startsWith('image/') ? item.mimeType : (blob.type || 'image/jpeg')
+            });
+            imgFile.driveSubfolderName = item.parentFolderName || '';
+            filesToImport.push(imgFile);
+          }
+        }
+
+        if (filesToImport.length) {
+          handleIncomingFiles(filesToImport, { groupByFolder });
+          if (skippedPdfCount > 0) {
+            showToast(`Đã nạp ${filesToImport.length} ảnh (bỏ qua ${skippedPdfCount} PDF do đang chọn chế độ chỉ tải nguyên bản).`);
+          }
+          if (autoRun) {
+            document.getElementById('btnRunAgent').click();
+          }
+        } else if (skippedPdfCount > 0) {
+          showToast('Các file đã chọn đều là PDF ở chế độ tải nguyên bản — dùng nút "Tải nguyên bản (.ZIP)" hoặc đổi sang "Chuyển trang PDF thành ảnh".', true);
+        } else {
+          showToast('Không có file ảnh hợp lệ nào được nạp.', true);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi tải file từ Drive: ' + err.message, true);
+      } finally {
+        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        renderDriveBrowser();
+      }
+    });
+
+    document.getElementById('btnDriveDownloadZipSelected').addEventListener('click', async () => {
+      const selected = driveState.filteredEntries.filter(e => e.kind !== 'dir' && driveState.selectedIds.has(e.id));
+      if (!selected.length) return;
+      setAgentBusy(true, `Đang tải ${selected.length} file nguyên bản từ Google Drive...`);
+      document.getElementById('btnDriveDownloadZipSelected').disabled = true;
+
+      try {
+        const downloaded = await downloadDriveEntriesWithProgress(selected);
+        const usedNames = new Set();
+        const zipEntries = [];
+        for (const { item, blob } of downloaded) {
+          let entryName = item.path || item.name;
+          if (usedNames.has(entryName)) {
+            const dot = entryName.lastIndexOf('.');
+            const base = dot > 0 ? entryName.slice(0, dot) : entryName;
+            const ext = dot > 0 ? entryName.slice(dot) : '';
+            let n = 2;
+            while (usedNames.has(`${base}_${n}${ext}`)) n++;
+            entryName = `${base}_${n}${ext}`;
+          }
+          usedNames.add(entryName);
+          zipEntries.push({ filename: entryName, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        const zipBlob = createZipFromEntries(zipEntries);
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+        triggerDownload(zipBlob, `Drive_Files_${stamp}_${zipEntries.length}files.zip`);
+        showToast(`Đã tải & đóng gói ${zipEntries.length} file từ Google Drive!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi tải file Drive: ' + err.message, true);
+      } finally {
+        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        renderDriveBrowser();
+      }
+    });
+
+    [
+      'driveClientId', 'driveScope', 'driveManualToken', 'driveApiKey', 'driveFolderId',
+      'driveMaxFiles', 'fltSubfolderDepth', 'fltPdfMode', 'fltModifiedAfter',
+      'chkDriveGroupByFolder', 'chkDriveAutoRunAgent', 'fltIncludeSubfolders'
+    ].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', saveDriveUiToState);
+    });
+
+    ['fltTypeJpg', 'fltTypePng', 'fltTypeWebp', 'fltTypePdf', 'fltShowSubfolders', 'fltModifiedAfter'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => {
+        saveDriveUiToState();
+        if (driveState.scannedEntries.length) applyDriveFilters(true);
+      });
+    });
+
+    ['fltNameInclude', 'fltNameExclude', 'fltCustomExts'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => {
+        saveDriveUiToState();
+        if (driveState.scannedEntries.length) applyDriveFilters(true);
+      });
+    });
+
+    syncDriveUiFromState();
+    if (driveState.clientId) ensureGsiLoaded().catch(() => {});
 
     let opencvLoadPromise = null;
 
@@ -763,8 +1909,8 @@
       return { setKey: base, pageNum: 1 };
     }
 
-    function handleIncomingFiles(fileList) {
-      const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(f.name));
+    function handleIncomingFiles(fileList, options = {}) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|bmp|tif|tiff)$/i.test(f.name));
       if (files.length === 0) {
         showToast('Không tìm thấy tệp hình ảnh hợp lệ!', true);
         return;
@@ -772,15 +1918,24 @@
 
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
+      let seq = 0;
       for (const file of files) {
+        seq++;
         const parsed = parseCaptureFilename(file.name);
+        const setKey = options.groupByFolder && file.driveSubfolderName
+          ? file.driveSubfolderName.replace(/[\\/:*?"<>|]+/g, '_')
+          : parsed.setKey;
+        const trailingNum = file.name.match(/(\d+)\.[^.]+$/);
+        const pageNum = options.groupByFolder && file.driveSubfolderName
+          ? (trailingNum ? parseInt(trailingNum[1], 10) : seq)
+          : parsed.pageNum;
         const url = URL.createObjectURL(file);
         appState.pages.push({
           id: 'pg_' + Math.random().toString(36).slice(2, 10),
           originalFile: file,
           filename: file.name,
-          setKey: parsed.setKey,
-          pageNum: parsed.pageNum,
+          setKey,
+          pageNum,
           originalUrl: url,
           processedBlob: file,
           processedUrl: url,
@@ -789,7 +1944,7 @@
           extractedCode: '',
           isCropped: false,
           detectedQuad: null, // Lưu lại 4 đỉnh AI đã tìm được
-          aiNote: 'Chờ AI Agent V1.0.6 phân tích...'
+          aiNote: 'Chờ AI Agent V1.0.7 phân tích...'
         });
       }
 
@@ -1403,7 +2558,7 @@
       const useEnhance = document.getElementById('chkEnhanceContrast').checked;
 
       appState.isProcessing = true;
-      setAgentBusy(true, 'AI Agent V1.0.6 đang dò 4 góc & nắn thẳng tài liệu...');
+      setAgentBusy(true, 'AI Agent V1.0.7 đang dò 4 góc & nắn thẳng tài liệu...');
       document.getElementById('btnRunAgent').disabled = true;
       document.getElementById('btnExportAllZip').disabled = true;
 
@@ -1501,14 +2656,14 @@
           }
         }
 
-        showToast(`AI Agent V1.0.6 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
+        showToast(`AI Agent V1.0.7 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi xử lý AI: ' + err.message, true);
       } finally {
         appState.isProcessing = false;
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.6 sẵn sàng (100% Offline)');
+        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
         document.getElementById('btnRunAgent').disabled = false;
         document.getElementById('btnExportAllZip').disabled = false;
       }
@@ -1905,7 +3060,7 @@
       } catch (err) {
         showToast('Lỗi tạo PDF: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.6 sẵn sàng (100% Offline)');
+        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
       }
     };
 
@@ -2037,7 +3192,7 @@
         showToast('Lỗi xuất gói ZIP: ' + err.message, true);
       } finally {
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.6 sẵn sàng (100% Offline)');
+        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
         document.getElementById('btnExportAllZip').disabled = false;
       }
     });
