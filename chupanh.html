@@ -298,11 +298,13 @@
         </div>
       </div>
 
-      <div class="modal-actions">
+            <div class="modal-actions">
+        <button type="button" class="btn-sm btn-warning" id="btnExportLocalBackup">📦 Tải ảnh chưa đồng bộ về máy</button>
         <button type="button" class="btn-sm btn-primary" id="btnGoogleSignIn">🔑 Đăng nhập Google</button>
         <button type="button" class="btn-sm" style="background:#475569;" id="btnClearUploaded">↻ Reset đếm</button>
         <button type="button" class="btn-sm btn-success" id="btnCloseSettings">Đóng & Lưu</button>
       </div>
+
     </div>
   </div>
 
@@ -972,8 +974,42 @@
       if (!confirm('CẢNH BÁO: Thao tác này sẽ xóa toàn bộ Cache, Token đăng nhập, cấu hình Folder ID và cả các ảnh chưa kịp đẩy lên Drive. Bạn chắc chắn muốn tiếp tục?')) return;
       await clearBrowserCachesAndReload(true);
     });
+    // Xuất toàn bộ ảnh chưa đồng bộ từ IndexedDB về thư mục Downloads của điện thoại
+    document.getElementById('btnExportLocalBackup').addEventListener('click', async () => {
+      if (!db) {
+        showToast('Không kết nối được bộ nhớ tạm IndexedDB!');
+        return;
+      }
+      const tx = db.transaction('uploadQueue', 'readonly');
+      const req = tx.objectStore('uploadQueue').getAll();
+      req.onsuccess = async () => {
+        const items = req.result || [];
+        if (items.length === 0) {
+          showToast('Không có ảnh nào đang chờ trong hàng đợi!', true);
+          return;
+        }
+        if (!confirm(`Tìm thấy ${items.length} ảnh trong bộ nhớ tạm. Bắt đầu tải toàn bộ về điện thoại?`)) return;
 
+        showToast(`Đang xuất ${items.length} ảnh về thư mục Downloads...`, true);
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const url = URL.createObjectURL(item.blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = item.filename || `backup_${i + 1}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          // Nghỉ 250ms giữa mỗi file để trình duyệt điện thoại không chặn tải hàng loạt
+          await new Promise(r => setTimeout(r, 250));
+        }
+        showToast(`Đã xuất xong ${items.length} ảnh về máy!`, true);
+      };
+    });
+    
     // Khởi chạy ứng dụng
+    
     (async function bootstrap() {
       await initDB();
       updateUI();
