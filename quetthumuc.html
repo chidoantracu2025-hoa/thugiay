@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Drive Explorer & Batch ZIP Downloader V1.0.0</title>
+  <!-- Thư viện SheetJS (XLSX) để đọc/xuất Excel (.xlsx, .xls, .csv) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand span {
+      font-size: 12px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 700;
+    }
+
+    .auth-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      background: #0f172a;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-off { background: #ef4444; }
+    .dot-on { background: #22c55e; }
+
+    /* Main Container */
+    main {
+      width: 100%;
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Mode Tabs */
+    .source-tabs {
+      display: flex;
+      gap: 8px;
+      background: #0f172a;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .source-tab {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      justify-content: center;
+      transition: 0.15s;
+    }
+
+    .source-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .source-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: #60a5fa;
+    }
+
+    .source-tab.active.sheet-mode {
+      background: var(--purple);
+      border-color: #a78bfa;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Form Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"], input[type="file"], select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover:not(:disabled) { background: var(--purple-hover); }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-secondary { background: #334155; color: #fff; }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    /* Progress Box */
+    .progress-box {
+      display: none;
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+
+    .progress-box.show {
+      display: block;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e);
+      transition: width 0.2s ease;
+    }
+
+    .progress-log {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Toolbar & Filters */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .search-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .search-group input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .export-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      background: #0f172a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .stats-bar b {
+      color: var(--text);
+    }
+
+    /* Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 58vh;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    thead {
+      background: #0f172a;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    th {
+      padding: 11px 12px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th:hover {
+      color: var(--text);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: var(--panel-hover);
+    }
+
+    .file-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      background: #0f172a;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .copy-mini {
+      background: transparent;
+      color: var(--accent);
+      padding: 2px 5px;
+      font-size: 11px;
+      border-radius: 4px;
+    }
+    .copy-mini:hover {
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .file-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .file-link:hover {
+      text-decoration: underline;
+    }
+
+    .badge-type {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: rgba(22, 163, 74, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .badge-err {
+      background: rgba(220, 38, 38, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    .badge-wait {
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #16a34a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 100;
+      max-width: 90vw;
+    }
+    .toast.error { background: #dc2626; }
+    .toast.warn { background: #d97706; }
+
+    /* Checkbox */
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .chk-row input, input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .sub-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .sub-box-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>📂 Google Drive Explorer & ZIP Packager</h1>
+      <span>V1.0.0</span>
+    </div>
+    <div class="auth-badge" id="authBadge">
+      <span class="dot dot-off" id="authDot"></span>
+      <span id="authText">Chưa kết nối Google Drive</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Khối 1: Cấu hình kết nối & Chọn nguồn dữ liệu -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. Xác thực Google API & Nguồn Dữ Liệu</span>
+        <span style="font-size:12px;font-weight:400;color:var(--muted);">Hỗ trợ đọc Thư mục Drive & Import Trang tính (Google Sheet / Excel)</span>
+      </div>
+
+      <!-- Xác thực chung -->
+      <div class="grid-3">
+        <div class="field">
+          <label for="clientId">Google OAuth 2.0 Client ID *</label>
+          <input type="text" id="clientId" placeholder="xxxx.apps.googleusercontent.com" />
+        </div>
+
+        <div class="field">
+          <label for="manualToken">Access Token (Tự điền khi đăng nhập)</label>
+          <input type="text" id="manualToken" placeholder="ya29.a0AfH6SM..." />
+        </div>
+
+        <div class="field">
+          <label for="scopeSelect">Phạm vi quyền (Scope)</label>
+          <select id="scopeSelect">
+            <option value="https://www.googleapis.com/auth/drive.readonly">drive.readonly (Đọc toàn bộ Drive & Google Sheets)</option>
+            <option value="https://www.googleapis.com/auth/drive">drive (Toàn quyền đọc/ghi Drive & Sheets)</option>
+            <option value="https://www.googleapis.com/auth/drive.file">drive.file (Chỉ file do app tạo)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:16px;">
+        <button type="button" class="btn-primary" id="btnSignIn">🔑 Đăng nhập Google</button>
+        <button type="button" class="btn-secondary" id="btnSaveConfig">💾 Lưu cấu hình</button>
+      </div>
+
+      <!-- Chuyển đổi 2 chế độ nguồn dữ liệu -->
+      <div class="source-tabs">
+        <button type="button" class="source-tab active" id="tabBtnFolder">📁 Nguồn 1: Quét Thư mục Google Drive</button>
+        <button type="button" class="source-tab sheet-mode" id="tabBtnSheet">📊 Nguồn 2: Import Google Sheet / Excel (.xlsx, .csv)</button>
+      </div>
+
+      <!-- PANE 1: ĐỌC THƯ MỤC DRIVE -->
+      <div class="tab-pane active" id="paneFolder">
+        <div class="grid-2">
+          <div class="field">
+            <label for="folderInput">ID Thư mục hoặc Link Google Drive *</label>
+            <input type="text" id="folderInput" placeholder="Dán Folder ID hoặc https://drive.google.com/drive/folders/..." />
+          </div>
+          <div class="field" style="justify-content:center;">
+            <label class="chk-row" style="margin-top:18px;">
+              <input type="checkbox" id="chkIncludeSubfolders" />
+              <span>Quét đệ quy toàn bộ thư mục con bên trong</span>
+            </label>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-success" id="btnFetchFiles">🔍 Đọc danh sách File trong Thư mục</button>
+        </div>
+      </div>
+
+      <!-- PANE 2: IMPORT GOOGLE SHEET HOẶC EXCEL -->
+      <div class="tab-pane" id="paneSheet">
+        <div class="grid-2">
+          <!-- Import từ Google Sheet URL/ID -->
+          <div class="sub-box" style="margin-top:0;">
+            <div class="sub-box-title">🌐 Cách A: Nhập Link hoặc ID Google Sheet trực tuyến</div>
+            <div class="field">
+              <label for="gsheetInput">Link Google Sheet hoặc Spreadsheet ID</label>
+              <input type="text" id="gsheetInput" placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit" />
+              <span class="hint">Hệ thống dùng Google Drive API đọc trực tiếp bảng tính (cần đăng nhập Google ở trên).</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-purple" id="btnImportGSheet">📥 Tải dữ liệu từ Google Sheet</button>
+            </div>
+          </div>
+
+          <!-- Import từ File Excel / CSV trên máy -->
+          <div class="sub-box" style="margin-top:0;">
+            <div class="sub-box-title">💻 Cách B: Chọn File Excel / CSV từ máy tính</div>
+            <div class="field">
+              <label for="excelFileInput">Chọn tệp (.xlsx, .xls, .csv)</label>
+              <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" />
+              <span class="hint">Tự động nhận diện cả đường link dạng văn bản lẫn Hyperlink ẩn bên trong ô Excel.</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-purple" id="btnParseLocalExcel">📂 Đọc dữ liệu từ File Excel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Khu vực ánh xạ cột sau khi nạp Workbook -->
+        <div class="sub-box" id="sheetMappingBox" style="display:none;">
+          <div class="sub-box-title">⚙️ Cấu hình cột dữ liệu & Đặt tên file trong gói ZIP</div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="selSheetTab">1. Chọn Trang tính (Sheet Tab)</label>
+              <select id="selSheetTab"></select>
+            </div>
+            <div class="field">
+              <label for="selLinkCol">2. Cột chứa Link / ID File Drive *</label>
+              <select id="selLinkCol"></select>
+            </div>
+            <div class="field">
+              <label for="selNameCol">3. Cột dùng đặt Tên File (Tùy chọn)</label>
+              <select id="selNameCol"></select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-success" id="btnApplySheetMapping">✅ Nạp danh sách Link vào bảng bên dưới</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh tiến trình đóng gói ZIP -->
+      <div class="progress-box" id="zipProgressBox">
+        <div class="progress-header">
+          <span id="zipProgressTitle">⏳ Đang tải và đóng gói file ZIP...</span>
+          <div>
+            <span id="zipProgressCounter" style="color:var(--accent);margin-right:10px;">0 / 0</span>
+            <button type="button" class="btn-danger" id="btnCancelZip" style="padding:4px 10px;font-size:12px;">✖ Hủy</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="zipProgressFill"></div>
+        </div>
+        <div class="progress-log" id="zipProgressLog">Đang chuẩn bị...</div>
+      </div>
+    </section>
+
+    <!-- Khối 2: Bảng kết quả, Đóng gói ZIP & Xuất dữ liệu -->
+    <section class="card">
+      <div class="card-title">
+        <span>2. Danh sách File & Đóng gói ZIP hàng loạt</span>
+        <span id="folderTitleBadge" style="font-size:12px;color:#cbd5e1;font-weight:500;"></span>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-group">
+          <input type="text" id="searchInput" placeholder="🔎 Lọc theo tên file, ID, dữ liệu dòng hoặc trạng thái..." />
+          <select id="typeFilter">
+            <option value="all">Tất cả định dạng</option>
+            <option value="pdf">Tài liệu PDF (.pdf)</option>
+            <option value="image">Hình ảnh (.jpg, .png...)</option>
+            <option value="sheet">Bảng tính (Excel / Sheets)</option>
+            <option value="doc">Văn bản (Word / Docs)</option>
+            <option value="folder">Thư mục (Folder)</option>
+          </select>
+        </div>
+
+        <div class="export-group">
+          <button type="button" class="btn-purple" id="btnDownloadZip" disabled>📦 Tải gói .ZIP (<span id="zipSelectedCount">0</span> file)</button>
+          <button type="button" class="btn-success" id="btnExportExcel" disabled>📊 Xuất Excel</button>
+          <button type="button" class="btn-warning" id="btnExportCsv" disabled>📄 Xuất CSV</button>
+          <button type="button" class="btn-outline" id="btnExportJson" disabled>🧩 Xuất JSON</button>
+        </div>
+      </div>
+
+      <div class="stats-bar" id="statsBar">
+        <span>Tổng số mục: <b id="statTotal">0</b></span>
+        <span>Đang hiển thị: <b id="statFiltered">0</b></span>
+        <span>Đã chọn tải ZIP: <b id="statSelected" style="color:#c084fc;">0</b></span>
+        <span>Dung lượng ước tính: <b id="statSize">0 B</b></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40px;text-align:center;">
+                <input type="checkbox" id="chkSelectAll" checked title="Chọn / Bỏ chọn tất cả" />
+              </th>
+              <th style="width:52px;">STT</th>
+              <th data-sort="name">Tên File / Dữ liệu dòng ⇅</th>
+              <th data-sort="id">File ID ⇅</th>
+              <th data-sort="typeLabel">Loại ⇅</th>
+              <th data-sort="size">Kích thước ⇅</th>
+              <th data-sort="zipStatus">Trạng thái ZIP ⇅</th>
+              <th style="width:120px;">Liên kết xem</th>
+            </tr>
+          </thead>
+          <tbody id="fileTableBody">
+            <tr>
+              <td colspan="8" class="empty-state">
+                Chọn <b>Quét Thư mục Google Drive</b> hoặc <b>Import Google Sheet / Excel</b> ở trên để hiển thị danh sách và đóng gói file ZIP.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <script>
+    /*****************************************************************
+     * 1. TRẠNG THÁI ỨNG DỤNG V1.0.0
+     *****************************************************************/
+    const state = {
+      clientId: localStorage.getItem('gdrive_reader_clientId') || '',
+      folderInput: localStorage.getItem('gdrive_reader_folderInput') || '',
+      gsheetInput: localStorage.getItem('gdrive_reader_gsheetInput') || '',
+      accessToken: localStorage.getItem('gdrive_reader_token') || '',
+      tokenExpiry: parseInt(localStorage.getItem('gdrive_reader_tokenExpiry') || '0', 10),
+      scope: localStorage.getItem('gdrive_reader_scope') || 'https://www.googleapis.com/auth/drive.readonly',
+      allFiles: [],
+      filteredFiles: [],
+      sortKey: 'stt',
+      sortAsc: true,
+      currentSourceTitle: '',
+      workbook: null,
+      cancelZipRequested: false
+    };
+
+    let tokenClient = null;
+    let toastTimeout = null;
+
+    // DOM Elements
+    const elClientId = document.getElementById('clientId');
+    const elFolderInput = document.getElementById('folderInput');
+    const elGsheetInput = document.getElementById('gsheetInput');
+    const elManualToken = document.getElementById('manualToken');
+    const elScopeSelect = document.getElementById('scopeSelect');
+    const elChkSubfolders = document.getElementById('chkIncludeSubfolders');
+    const elSearchInput = document.getElementById('searchInput');
+    const elTypeFilter = document.getElementById('typeFilter');
+    const elTableBody = document.getElementById('fileTableBody');
+    const elChkSelectAll = document.getElementById('chkSelectAll');
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast' + (type === 'error' ? ' error' : type === 'warn' ? ' warn' : '');
+      el.style.display = 'block';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.style.display = 'none'; }, 4200);
+    }
+
+    function updateAuthUI() {
+      const dot = document.getElementById('authDot');
+      const text = document.getElementById('authText');
+      const now = Date.now();
+
+      if (state.accessToken) {
+        if (state.tokenExpiry > 0 && now > state.tokenExpiry) {
+          dot.className = 'dot dot-off';
+          text.textContent = 'Token đã hết hạn — Vui lòng đăng nhập lại';
+        } else {
+          dot.className = 'dot dot-on';
+          text.textContent = 'Đã kết nối Google Drive API';
+        }
+      } else {
+        dot.className = 'dot dot-off';
+        text.textContent = 'Chưa kết nối Google Drive';
+      }
+    }
+
+    // Trích xuất ID file/folder từ bất kỳ dạng link Google Drive / Docs / Sheets nào
+    function extractDriveId(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      const patterns = [
+        /\/folders\/([a-zA-Z0-9_-]{15,})/,
+        /\/file\/d\/([a-zA-Z0-9_-]{15,})/,
+        /\/spreadsheets\/d\/([a-zA-Z0-9_-]{15,})/,
+        /\/document\/d\/([a-zA-Z0-9_-]{15,})/,
+        /\/presentation\/d\/([a-zA-Z0-9_-]{15,})/,
+        /[?&]id=([a-zA-Z0-9_-]{15,})/
+      ];
+      for (const regex of patterns) {
+        const m = trimmed.match(regex);
+        if (m) return m[1];
+      }
+      if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) {
+        return trimmed;
+      }
+      return '';
+    }
+
+    function saveConfigToLocal(silent = false) {
+      state.clientId = elClientId.value.trim();
+      state.folderInput = elFolderInput.value.trim();
+      state.gsheetInput = elGsheetInput.value.trim();
+      state.scope = elScopeSelect.value;
+
+      const manualVal = elManualToken.value.trim();
+      if (manualVal && manualVal !== state.accessToken) {
+        state.accessToken = manualVal.replace(/[\r\n\s]+/g, '');
+        state.tokenExpiry = Date.now() + 55 * 60 * 1000;
+      }
+
+      localStorage.setItem('gdrive_reader_clientId', state.clientId);
+      localStorage.setItem('gdrive_reader_folderInput', state.folderInput);
+      localStorage.setItem('gdrive_reader_gsheetInput', state.gsheetInput);
+      localStorage.setItem('gdrive_reader_token', state.accessToken);
+      localStorage.setItem('gdrive_reader_tokenExpiry', state.tokenExpiry);
+      localStorage.setItem('gdrive_reader_scope', state.scope);
+
+      updateAuthUI();
+      if (!silent) showToast('Đã lưu cấu hình thành công!');
+    }
+
+    /*****************************************************************
+     * 2. CHUYỂN TAB NGUỒN DỮ LIỆU & ĐĂNG NHẬP GOOGLE
+     *****************************************************************/
+    document.getElementById('tabBtnFolder').addEventListener('click', () => {
+      document.getElementById('tabBtnFolder').classList.add('active');
+      document.getElementById('tabBtnSheet').classList.remove('active');
+      document.getElementById('paneFolder').classList.add('active');
+      document.getElementById('paneSheet').classList.remove('active');
+    });
+
+    document.getElementById('tabBtnSheet').addEventListener('click', () => {
+      document.getElementById('tabBtnSheet').classList.add('active');
+      document.getElementById('tabBtnFolder').classList.remove('active');
+      document.getElementById('paneSheet').classList.add('active');
+      document.getElementById('paneFolder').classList.remove('active');
+    });
+
+    function handleGoogleSignIn() {
+      saveConfigToLocal(true);
+      if (!state.clientId) {
+        showToast('Vui lòng nhập Google OAuth 2.0 Client ID trước!', 'error');
+        elClientId.focus();
+        return;
+      }
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('Thư viện Google Identity chưa tải xong, vui lòng thử lại sau 2 giây.', 'warn');
+        return;
+      }
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: state.clientId,
+        scope: state.scope,
+        callback: (resp) => {
+          if (resp.error) {
+            showToast('Lỗi đăng nhập Google: ' + resp.error, 'error');
+            return;
+          }
+          state.accessToken = resp.access_token;
+          state.tokenExpiry = Date.now() + 50 * 60 * 1000;
+          elManualToken.value = state.accessToken;
+          localStorage.setItem('gdrive_reader_token', state.accessToken);
+          localStorage.setItem('gdrive_reader_tokenExpiry', state.tokenExpiry);
+          updateAuthUI();
+          showToast('Đăng nhập Google Drive thành công!');
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    /*****************************************************************
+     * 3. NGUỒN 1: ĐỌC THƯ MỤC GOOGLE DRIVE API v3
+     *****************************************************************/
+    async function fetchFileMetadata(fileId) {
+      const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,size,webViewLink&supportsAllDrives=true`;
+      const res = await fetch(url, {
+        headers: { 'Authorization': 'Bearer ' + state.accessToken }
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${res.status}`);
+      }
+      return await res.json();
+    }
+
+    async function fetchFilesInSingleFolder(folderId, folderPath = '') {
+      let files = [];
+      let pageToken = null;
+      const query = `'${folderId}' in parents and trashed = false`;
+      const fields = 'nextPageToken, files(id, name, mimeType, size, modifiedTime, webViewLink)';
+
+      do {
+        const params = new URLSearchParams({
+          q: query,
+          fields: fields,
+          pageSize: '1000',
+          orderBy: 'folder,name',
+          includeItemsFromAllDrives: 'true',
+          supportsAllDrives: 'true'
+        });
+        if (pageToken) params.set('pageToken', pageToken);
+
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+          headers: { 'Authorization': 'Bearer ' + state.accessToken }
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `Lỗi HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const batch = (data.files || []).map(f => ({
+          ...f,
+          folderPath: folderPath,
+          viewUrl: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`
+        }));
+        files = files.concat(batch);
+        pageToken = data.nextPageToken || null;
+      } while (pageToken);
+
+      return files;
+    }
+
+    async function handleFetchAllFiles() {
+      saveConfigToLocal(true);
+      const folderId = extractDriveId(state.folderInput);
+
+      if (!folderId) {
+        showToast('Vui lòng nhập Folder ID hoặc dán link thư mục Google Drive!', 'error');
+        elFolderInput.focus();
+        return;
+      }
+
+      if (!state.accessToken) {
+        showToast('Bạn chưa đăng nhập Google hoặc chưa nhập Access Token!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnFetchFiles');
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang tải dữ liệu...';
+      elTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">⏳ Đang kết nối Google Drive API và quét danh sách file...</td></tr>`;
+
+      try {
+        const rootMeta = await fetchFileMetadata(folderId);
+        state.currentSourceTitle = rootMeta.name || folderId;
+        document.getElementById('folderTitleBadge').textContent = `Thư mục: ${state.currentSourceTitle} (${folderId})`;
+
+        const includeSubfolders = elChkSubfolders.checked;
+        let collected = [];
+
+        if (!includeSubfolders) {
+          collected = await fetchFilesInSingleFolder(folderId, rootMeta.name);
+        } else {
+          const queue = [{ id: folderId, path: rootMeta.name }];
+          while (queue.length > 0) {
+            const current = queue.shift();
+            const children = await fetchFilesInSingleFolder(current.id, current.path);
+            for (const item of children) {
+              collected.push(item);
+              if (item.mimeType === 'application/vnd.google-apps.folder') {
+                queue.push({ id: item.id, path: `${current.path}/${item.name}` });
+              }
+            }
+          }
+        }
+
+        state.allFiles = collected.map((item, index) => ({
+          stt: index + 1,
+          selected: item.mimeType !== 'application/vnd.google-apps.folder',
+          name: item.name,
+          customName: item.name,
+          id: item.id,
+          mimeType: item.mimeType,
+          typeCategory: getFileCategory(item.mimeType, item.name),
+          typeLabel: getFriendlyType(item.mimeType, item.name),
+          size: item.size ? parseInt(item.size, 10) : 0,
+          sizeFormatted: item.size ? formatBytes(parseInt(item.size, 10)) : '—',
+          modifiedTime: item.modifiedTime || '',
+          modifiedFormatted: item.modifiedTime ? formatDateTime(item.modifiedTime) : '—',
+          folderPath: item.folderPath || '',
+          link: item.viewUrl,
+          zipStatus: item.mimeType === 'application/vnd.google-apps.folder' ? 'Thư mục' : 'Chờ tải'
+        }));
+
+        state.sortKey = 'stt';
+        state.sortAsc = true;
+        applyFiltersAndRender();
+        showToast(`Đã tải xong ${state.allFiles.length} mục từ thư mục "${state.currentSourceTitle}"!`);
+      } catch (err) {
+        elTableBody.innerHTML = `<tr><td colspan="8" class="empty-state" style="color:#f87171;">❌ Lỗi: ${escapeHtml(err.message)}</td></tr>`;
+        showToast('Không đọc được thư mục: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Đọc danh sách File trong Thư mục';
+      }
+    }
+
+    /*****************************************************************
+     * 4. NGUỒN 2: IMPORT GOOGLE SHEET HOẶC FILE EXCEL (.XLSX / .CSV)
+     *****************************************************************/
+    function loadWorkbookIntoMapper(wb, sourceTitle) {
+      state.workbook = wb;
+      state.currentSourceTitle = sourceTitle;
+      const selSheet = document.getElementById('selSheetTab');
+      selSheet.innerHTML = wb.SheetNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+
+      document.getElementById('sheetMappingBox').style.display = 'block';
+      populateColumnsForSelectedSheet();
+      showToast(`Đã nạp trang tính "${sourceTitle}" (${wb.SheetNames.length} sheet). Hãy kiểm tra cột và bấm Nạp danh sách!`);
+    }
+
+    function populateColumnsForSelectedSheet() {
+      if (!state.workbook) return;
+      const sheetName = document.getElementById('selSheetTab').value;
+      const ws = state.workbook.Sheets[sheetName];
+      if (!ws || !ws['!ref']) return;
+
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const headers = [];
+      let autoLinkCol = 0;
+      let autoNameCol = -1;
+
+      for (let C = range.s.c; C <= range.e.c; ++C) {
+        const colLetter = XLSX.utils.encode_col(C);
+        const headerCell = ws[XLSX.utils.encode_cell({ r: range.s.r, c: C })];
+        const headerText = headerCell ? String(headerCell.v).trim() : `Cột ${colLetter}`;
+        headers.push({ index: C, letter: colLetter, label: `${colLetter} — ${headerText}` });
+
+        // Tự động đoán cột chứa Link/ID và cột chứa Tên File
+        const lower = headerText.toLowerCase();
+        if (lower.includes('link') || lower.includes('url') || lower.includes('đường dẫn') || lower.includes('liên kết') || lower.includes('file id')) {
+          autoLinkCol = C;
+        }
+        if (lower.includes('tên') || lower.includes('name') || lower.includes('hồ sơ') || lower.includes('mã') || lower.includes('tiêu đề')) {
+          if (autoNameCol === -1) autoNameCol = C;
+        }
+      }
+
+      // Kiểm tra thêm hàng dữ liệu đầu tiên để tìm cột có chứa drive.google.com hoặc hyperlink
+      if (range.e.r > range.s.r) {
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+          const sampleCell = ws[XLSX.utils.encode_cell({ r: range.s.r + 1, c: C })];
+          if (sampleCell) {
+            const valStr = String(sampleCell.v || '');
+            const linkTarget = sampleCell.l ? String(sampleCell.l.Target || '') : '';
+            if (valStr.includes('drive.google.com') || valStr.includes('docs.google.com') || linkTarget.includes('drive.google.com')) {
+              autoLinkCol = C;
+              break;
+            }
+          }
+        }
+      }
+
+      const selLinkCol = document.getElementById('selLinkCol');
+      const selNameCol = document.getElementById('selNameCol');
+
+      selLinkCol.innerHTML = headers.map(h =>
+        `<option value="${h.index}" ${h.index === autoLinkCol ? 'selected' : ''}>${escapeHtml(h.label)}</option>`
+      ).join('');
+
+      selNameCol.innerHTML = `<option value="-1">-- Giữ nguyên tên gốc trên Google Drive --</option>` +
+        headers.map(h =>
+          `<option value="${h.index}" ${h.index === autoNameCol ? 'selected' : ''}>${escapeHtml(h.label)}</option>`
+        ).join('');
+    }
+
+    document.getElementById('selSheetTab').addEventListener('change', populateColumnsForSelectedSheet);
+
+    // Đọc Google Sheet thông qua Drive API export (xuất ra xlsx in-memory để giữ cả Hyperlink lẫn nhiều tab)
+    document.getElementById('btnImportGSheet').addEventListener('click', async () => {
+      saveConfigToLocal(true);
+      const sheetId = extractDriveId(state.gsheetInput);
+      if (!sheetId) {
+        showToast('Vui lòng nhập Link Google Sheet hoặc Spreadsheet ID hợp lệ!', 'error');
+        elGsheetInput.focus();
+        return;
+      }
+      if (!state.accessToken) {
+        showToast('Vui lòng đăng nhập Google trước khi tải dữ liệu từ Google Sheet!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnImportGSheet');
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang tải Google Sheet...';
+
+      try {
+        const meta = await fetchFileMetadata(sheetId);
+        const exportMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(sheetId)}/export?mimeType=${encodeURIComponent(exportMime)}`;
+        const res = await fetch(url, {
+          headers: { 'Authorization': 'Bearer ' + state.accessToken }
+        });
+
+        if (!res.ok) {
+          const errObj = await res.json().catch(() => ({}));
+          throw new Error(errObj.error?.message || `HTTP ${res.status} (Kiểm tra quyền truy cập Google Sheet)`);
+        }
+
+        const arrayBuffer = await res.arrayBuffer();
+        const wb = XLSX.read(arrayBuffer, { type: 'array' });
+        loadWorkbookIntoMapper(wb, meta.name || `GoogleSheet_${sheetId.slice(0, 8)}`);
+      } catch (err) {
+        showToast('Lỗi đọc Google Sheet: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📥 Tải dữ liệu từ Google Sheet';
+      }
+    });
+
+    // Đọc file Excel / CSV cục bộ từ máy tính
+    document.getElementById('btnParseLocalExcel').addEventListener('click', async () => {
+      const fileInput = document.getElementById('excelFileInput');
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        showToast('Vui lòng chọn tệp Excel (.xlsx, .xls) hoặc CSV trên máy tính trước!', 'error');
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        loadWorkbookIntoMapper(wb, file.name);
+      } catch (err) {
+        showToast('Không đọc được tệp bảng tính: ' + err.message, 'error');
+      }
+    });
+
+    // Áp dụng ánh xạ cột để trích xuất toàn bộ Link & ID vào bảng chính
+    document.getElementById('btnApplySheetMapping').addEventListener('click', () => {
+      if (!state.workbook) return;
+      const sheetName = document.getElementById('selSheetTab').value;
+      const linkColIdx = parseInt(document.getElementById('selLinkCol').value, 10);
+      const nameColIdx = parseInt(document.getElementById('selNameCol').value, 10);
+
+      const ws = state.workbook.Sheets[sheetName];
+      if (!ws || !ws['!ref']) {
+        showToast('Trang tính được chọn không có dữ liệu!', 'warn');
+        return;
+      }
+
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const extracted = [];
+
+      for (let R = range.s.r + 1; R <= range.e.r; ++R) {
+        const linkCell = ws[XLSX.utils.encode_cell({ r: R, c: linkColIdx })];
+        if (!linkCell) continue;
+
+        // Ưu tiên lấy hyperlink thực sự gắn trong ô (cell.l.Target), nếu không có mới lấy giá trị text (cell.v)
+        const rawHyperlink = linkCell.l && linkCell.l.Target ? String(linkCell.l.Target).trim() : '';
+        const rawText = linkCell.v !== undefined && linkCell.v !== null ? String(linkCell.v).trim() : '';
+        const candidateUrl = rawHyperlink || rawText;
+
+        const fileId = extractDriveId(candidateUrl);
+        if (!fileId) continue;
+
+        let rowDisplayName = '';
+        if (nameColIdx >= 0) {
+          const nameCell = ws[XLSX.utils.encode_cell({ r: R, c: nameColIdx })];
+          if (nameCell && nameCell.v !== undefined && nameCell.v !== null) {
+            rowDisplayName = String(nameCell.v).trim();
+          }
+        }
+        if (!rowDisplayName && rawHyperlink && rawText && !rawText.startsWith('http')) {
+          rowDisplayName = rawText;
+        }
+
+        const viewUrl = candidateUrl.startsWith('http')
+          ? candidateUrl
+          : `https://drive.google.com/file/d/${fileId}/view`;
+
+        extracted.push({
+          stt: extracted.length + 1,
+          selected: true,
+          name: rowDisplayName || `File_Dong_${R + 1}_${fileId.slice(0, 6)}`,
+          customName: rowDisplayName || '',
+          id: fileId,
+          mimeType: 'application/octet-stream',
+          typeCategory: getFileCategory('', rowDisplayName),
+          typeLabel: rowDisplayName ? getFriendlyType('', rowDisplayName) : 'Drive Link',
+          size: 0,
+          sizeFormatted: '—',
+          modifiedTime: '',
+          modifiedFormatted: `Dòng ${R + 1}`,
+          folderPath: `${state.currentSourceTitle} [${sheetName}]`,
+          link: viewUrl,
+          zipStatus: 'Sẵn sàng ZIP'
+        });
+      }
+
+      if (extracted.length === 0) {
+        showToast('Không tìm thấy link hoặc ID Google Drive hợp lệ nào trong cột đã chọn!', 'error');
+        return;
+      }
+
+      state.allFiles = extracted;
+      state.sortKey = 'stt';
+      state.sortAsc = true;
+      document.getElementById('folderTitleBadge').textContent = `Nguồn bảng tính: ${state.currentSourceTitle} — Sheet "${sheetName}"`;
+      applyFiltersAndRender();
+      showToast(`Đã trích xuất thành công ${extracted.length} đường link file từ trang tính!`);
+    });
+
+    /*****************************************************************
+     * 5. LỌC, SẮP XẾP, CHỌN DÒNG & HIỂN THỊ BẢNG
+     *****************************************************************/
+    function getFileCategory(mime, name) {
+      if (mime === 'application/vnd.google-apps.folder') return 'folder';
+      if (mime === 'application/pdf' || /\.pdf$/i.test(name)) return 'pdf';
+      if (mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(name)) return 'image';
+      if (mime.includes('spreadsheet') || mime.includes('excel') || /\.(xlsx|xls|csv)$/i.test(name)) return 'sheet';
+      if (mime.includes('document') || mime.includes('word') || /\.(docx|doc|txt)$/i.test(name)) return 'doc';
+      return 'other';
+    }
+
+    function getFriendlyType(mime, name) {
+      if (mime === 'application/vnd.google-apps.folder') return 'Thư mục';
+      if (mime === 'application/pdf') return 'PDF';
+      if (mime === 'application/vnd.google-apps.spreadsheet') return 'Google Sheet';
+      if (mime === 'application/vnd.google-apps.document') return 'Google Doc';
+      if (mime.startsWith('image/')) return 'Hình ảnh';
+      const extMatch = (name || '').match(/\.([a-zA-Z0-9]{2,5})$/);
+      return extMatch ? extMatch[1].toUpperCase() : 'Tệp Drive';
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function formatDateTime(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleString('vi-VN', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateSelectionStats() {
+      const selectedItems = state.filteredFiles.filter(f => f.selected);
+      const totalBytes = selectedItems.reduce((acc, item) => acc + (item.size || 0), 0);
+      document.getElementById('statSelected').textContent = selectedItems.length;
+      document.getElementById('zipSelectedCount').textContent = selectedItems.length;
+      document.getElementById('statSize').textContent = totalBytes > 0 ? formatBytes(totalBytes) : 'Chưa xác định';
+      document.getElementById('btnDownloadZip').disabled = selectedItems.length === 0;
+
+      elChkSelectAll.checked = state.filteredFiles.length > 0 && selectedItems.length === state.filteredFiles.length;
+    }
+
+    function applyFiltersAndRender() {
+      const keyword = elSearchInput.value.trim().toLowerCase();
+      const typeVal = elTypeFilter.value;
+
+      let list = state.allFiles.filter(f => {
+        const matchType = (typeVal === 'all') || (f.typeCategory === typeVal);
+        const matchKeyword = !keyword ||
+          f.name.toLowerCase().includes(keyword) ||
+          f.id.toLowerCase().includes(keyword) ||
+          f.zipStatus.toLowerCase().includes(keyword);
+        return matchType && matchKeyword;
+      });
+
+      list.sort((a, b) => {
+        let valA = a[state.sortKey];
+        let valB = b[state.sortKey];
+        if (typeof valA === 'string') valA = valA.toLowerCase();
+        if (typeof valB === 'string') valB = valB.toLowerCase();
+        if (valA < valB) return state.sortAsc ? -1 : 1;
+        if (valA > valB) return state.sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      state.filteredFiles = list;
+
+      document.getElementById('statTotal').textContent = state.allFiles.length;
+      document.getElementById('statFiltered').textContent = list.length;
+
+      const hasData = list.length > 0;
+      document.getElementById('btnExportExcel').disabled = !hasData;
+      document.getElementById('btnExportCsv').disabled = !hasData;
+      document.getElementById('btnExportJson').disabled = !hasData;
+
+      updateSelectionStats();
+
+      if (!hasData) {
+        elTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">Không tìm thấy mục nào phù hợp với điều kiện lọc.</td></tr>`;
+        return;
+      }
+
+      elTableBody.innerHTML = list.map((f, idx) => {
+        let statusClass = 'badge-wait';
+        if (f.zipStatus.startsWith('✔')) statusClass = 'badge-ok';
+        else if (f.zipStatus.startsWith('✖')) statusClass = 'badge-err';
+
+        return `
+          <tr>
+            <td style="text-align:center;">
+              <input type="checkbox" class="row-chk" data-id="${escapeHtml(f.id)}" data-stt="${f.stt}" ${f.selected ? 'checked' : ''} />
+            </td>
+            <td>${idx + 1}</td>
+            <td style="font-weight:600;max-width:300px;word-break:break-word;">
+              ${escapeHtml(f.name)}
+              ${f.folderPath ? `<div style="font-size:11px;color:var(--muted);font-weight:400;">📁 ${escapeHtml(f.folderPath)}</div>` : ''}
+            </td>
+            <td>
+              <span class="file-id">
+                <span>${escapeHtml(f.id)}</span>
+                <button type="button" class="copy-mini" onclick="copyText('${escapeHtml(f.id)}')" title="Copy ID">Copy</button>
+              </span>
+            </td>
+            <td><span class="badge-type">${escapeHtml(f.typeLabel)}</span></td>
+            <td style="white-space:nowrap;">${escapeHtml(f.sizeFormatted)}</td>
+            <td style="white-space:nowrap;"><span class="badge-type ${statusClass}">${escapeHtml(f.zipStatus)}</span></td>
+            <td style="white-space:nowrap;">
+              <a class="file-link" href="${escapeHtml(f.link)}" target="_blank" rel="noopener noreferrer">
+                🔗 Mở xem ↗
+              </a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    elTableBody.addEventListener('change', (e) => {
+      if (!e.target.classList.contains('row-chk')) return;
+      const stt = parseInt(e.target.getAttribute('data-stt'), 10);
+      const target = state.allFiles.find(item => item.stt === stt);
+      if (target) {
+        target.selected = e.target.checked;
+        updateSelectionStats();
+      }
+    });
+
+    elChkSelectAll.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      state.filteredFiles.forEach(item => { item.selected = checked; });
+      applyFiltersAndRender();
+    });
+
+    window.copyText = function(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Đã copy ID: ' + text);
+      });
+    };
+
+    /*****************************************************************
+     * 6. TRÌNH TẠO FILE ZIP TỪ DANH SÁCH LINK GOOGLE DRIVE
+     *****************************************************************/
+    const crc32Table = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function computeCrc32(uint8Arr) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < uint8Arr.length; i++) {
+        crc = crc32Table[(crc ^ uint8Arr[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipBlob(entries) {
+      const encoder = new TextEncoder();
+      const parts = [];
+      const centralDir = [];
+      let offset = 0;
+
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(now.getFullYear(), 1980) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.filename);
+        const dataBytes = entry.data;
+        const crc = computeCrc32(dataBytes);
+        const size = dataBytes.length;
+
+        const localHeader = new ArrayBuffer(30);
+        const lv = new DataView(localHeader);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true); // STORE (0)
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+
+        parts.push(localHeader, nameBytes, dataBytes);
+
+        const cdHeader = new ArrayBuffer(46);
+        const cv = new DataView(cdHeader);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+
+        centralDir.push(cdHeader, nameBytes);
+        offset += 30 + nameBytes.length + size;
+      }
+
+      const cdStartOffset = offset;
+      let cdSize = 0;
+      for (const seg of centralDir) {
+        parts.push(seg);
+        cdSize += seg.byteLength;
+      }
+
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, cdStartOffset, true);
+      ev.setUint16(20, 0, true);
+      parts.push(eocd);
+
+      return new Blob(parts, { type: 'application/zip' });
+    }
+
+    function sanitizeFilename(name) {
+      return String(name || 'file').replace(/[\\/:*?"<>|]+/g, '_').trim();
+    }
+
+    function getExtensionFromMime(mime) {
+      const map = {
+        'application/pdf': '.pdf',
+        'image/jpeg': '.jpg',
+        'image/png': '.png',
+        'image/webp': '.webp',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx'
+      };
+      return map[mime] || '';
+    }
+
+    // Tải nội dung nhị phân của 1 file trên Google Drive (hỗ trợ cả file thường lẫn Google Docs/Sheets/Slides)
+    async function downloadDriveFileBinary(item) {
+      const meta = await fetchFileMetadata(item.id);
+      const driveName = meta.name || item.name;
+      const mime = meta.mimeType || '';
+
+      if (mime === 'application/vnd.google-apps.folder') {
+        throw new Error('Bỏ qua thư mục');
+      }
+
+      let downloadUrl = '';
+      let forcedExt = '';
+
+      if (mime === 'application/vnd.google-apps.spreadsheet') {
+        const expMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        downloadUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}/export?mimeType=${encodeURIComponent(expMime)}`;
+        forcedExt = '.xlsx';
+      } else if (mime === 'application/vnd.google-apps.document') {
+        const expMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        downloadUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}/export?mimeType=${encodeURIComponent(expMime)}`;
+        forcedExt = '.docx';
+      } else if (mime === 'application/vnd.google-apps.presentation') {
+        const expMime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+        downloadUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}/export?mimeType=${encodeURIComponent(expMime)}`;
+        forcedExt = '.pptx';
+      } else {
+        downloadUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}?alt=media&supportsAllDrives=true`;
+        forcedExt = getExtensionFromMime(mime);
+      }
+
+      const res = await fetch(downloadUrl, {
+        headers: { 'Authorization': 'Bearer ' + state.accessToken }
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${res.status}`);
+      }
+
+      const buf = await res.arrayBuffer();
+
+      // Xác định tên file cuối cùng trong gói ZIP
+      let finalName = item.customName ? sanitizeFilename(item.customName) : sanitizeFilename(driveName);
+      const driveExtMatch = driveName.match(/(\.[a-zA-Z0-9]{2,5})$/);
+      const currentExtMatch = finalName.match(/(\.[a-zA-Z0-9]{2,5})$/);
+
+      if (!currentExtMatch) {
+        if (driveExtMatch) finalName += driveExtMatch[1];
+        else if (forcedExt) finalName += forcedExt;
+      }
+
+      return {
+        filename: finalName,
+        data: new Uint8Array(buf),
+        size: buf.byteLength,
+        typeLabel: getFriendlyType(mime, finalName)
+      };
+    }
+
+    document.getElementById('btnCancelZip').addEventListener('click', () => {
+      state.cancelZipRequested = true;
+      document.getElementById('zipProgressLog').textContent = 'Đang dừng tiến trình tải...';
+    });
+
+    document.getElementById('btnDownloadZip').addEventListener('click', async () => {
+      saveConfigToLocal(true);
+      if (!state.accessToken) {
+        showToast('Vui lòng bấm "🔑 Đăng nhập Google" trước khi tải file ZIP!', 'error');
+        return;
+      }
+
+      const targets = state.filteredFiles.filter(f => f.selected);
+      if (targets.length === 0) {
+        showToast('Chưa chọn dòng nào để tải ZIP!', 'warn');
+        return;
+      }
+
+      state.cancelZipRequested = false;
+      const btnZip = document.getElementById('btnDownloadZip');
+      const box = document.getElementById('zipProgressBox');
+      const fill = document.getElementById('zipProgressFill');
+      const counter = document.getElementById('zipProgressCounter');
+      const log = document.getElementById('zipProgressLog');
+
+      btnZip.disabled = true;
+      box.classList.add('show');
+      fill.style.width = '0%';
+
+      const zipEntries = [];
+      const usedNames = new Map();
+      let successCount = 0;
+      let failCount = 0;
+
+      for (let i = 0; i < targets.length; i++) {
+        if (state.cancelZipRequested) break;
+
+        const item = targets[i];
+        counter.textContent = `${i + 1} / ${targets.length}`;
+        fill.style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
+        log.textContent = `Đang tải (${i + 1}/${targets.length}): ${item.name} (${item.id})...`;
+
+        try {
+          const downloaded = await downloadDriveFileBinary(item);
+
+          // Chống trùng tên file bên trong gói ZIP
+          let uniqueName = downloaded.filename;
+          if (usedNames.has(uniqueName.toLowerCase())) {
+            const count = usedNames.get(uniqueName.toLowerCase()) + 1;
+            usedNames.set(uniqueName.toLowerCase(), count);
+            const dotIdx = uniqueName.lastIndexOf('.');
+            uniqueName = dotIdx > 0
+              ? `${uniqueName.slice(0, dotIdx)}_${count}${uniqueName.slice(dotIdx)}`
+              : `${uniqueName}_${count}`;
+          } else {
+            usedNames.set(uniqueName.toLowerCase(), 1);
+          }
+
+          zipEntries.push({
+            filename: uniqueName,
+            data: downloaded.data
+          });
+
+          item.name = uniqueName;
+          item.size = downloaded.size;
+          item.sizeFormatted = formatBytes(downloaded.size);
+          item.typeLabel = downloaded.typeLabel;
+          item.zipStatus = '✔ Đã gom ZIP';
+          successCount++;
+        } catch (err) {
+          item.zipStatus = `✖ Lỗi: ${err.message}`;
+          failCount++;
+        }
+
+        // Cập nhật giao diện bảng mỗi 5 file để mượt mà
+        if ((i + 1) % 5 === 0 || i === targets.length - 1) {
+          applyFiltersAndRender();
+        }
+      }
+
+      if (zipEntries.length > 0) {
+        log.textContent = `Đang nén ${zipEntries.length} tệp thành gói .ZIP, vui lòng đợi...`;
+        await new Promise(r => setTimeout(r, 50));
+
+        const zipBlob = buildZipBlob(zipEntries);
+        triggerDownload(zipBlob, getExportFilename('zip'));
+        showToast(`Đã tải xuống gói ZIP gồm ${successCount} tệp${failCount > 0 ? ` (${failCount} tệp lỗi)` : ''}!`);
+      } else {
+        showToast('Không tải được tệp nào vào gói ZIP. Kiểm tra lại quyền truy cập hoặc Access Token!', 'error');
+      }
+
+      box.classList.remove('show');
+      btnZip.disabled = false;
+      applyFiltersAndRender();
+    });
+
+    /*****************************************************************
+     * 7. XUẤT DANH SÁCH RA EXCEL (.XLSX), CSV (.CSV) & JSON (.JSON)
+     *****************************************************************/
+    function getExportFilename(ext) {
+      const safeTitle = (state.currentSourceTitle || 'GoogleDrive').replace(/[^a-zA-Z0-9_\-\u00C0-\u1EF9]/g, '_');
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+      return `DrivePack_${safeTitle}_${stamp}.${ext}`;
+    }
+
+    function buildExportRows() {
+      return state.filteredFiles.map((f, idx) => ({
+        'STT': idx + 1,
+        'Tên File': f.name,
+        'File ID': f.id,
+        'Link Xem File': f.link,
+        'Loại Tệp': f.typeLabel,
+        'Kích Thước': f.sizeFormatted,
+        'Trạng Thái ZIP': f.zipStatus,
+        'Nguồn / Thư Mục': f.folderPath
+      }));
+    }
+
+    document.getElementById('btnExportExcel').addEventListener('click', () => {
+      if (state.filteredFiles.length === 0) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện SheetJS chưa tải xong!', 'error');
+        return;
+      }
+
+      const rows = buildExportRows();
+      const ws = XLSX.utils.json_to_sheet(rows);
+
+      state.filteredFiles.forEach((f, idx) => {
+        const cellRef = XLSX.utils.encode_cell({ r: idx + 1, c: 3 });
+        if (ws[cellRef]) {
+          ws[cellRef].l = { Target: f.link, Tooltip: 'Nhấp để mở file trên Google Drive' };
+        }
+      });
+
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 38 },
+        { wch: 36 },
+        { wch: 52 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 18 },
+        { wch: 28 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'DanhSachFile');
+      XLSX.writeFile(wb, getExportFilename('xlsx'));
+      showToast('Đã xuất file Excel (.xlsx) thành công!');
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      if (state.filteredFiles.length === 0) return;
+      const rows = buildExportRows();
+      const headers = Object.keys(rows[0]);
+
+      const escapeCsvCell = (val) => {
+        const str = String(val ?? '');
+        if (/[",\r\n]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const csvLines = [
+        headers.map(escapeCsvCell).join(','),
+        ...rows.map(row => headers.map(h => escapeCsvCell(row[h])).join(','))
+      ];
+
+      const csvContent = '\uFEFF' + csvLines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      triggerDownload(blob, getExportFilename('csv'));
+      showToast('Đã xuất file CSV (.csv) thành công!');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      if (state.filteredFiles.length === 0) return;
+      const payload = {
+        sourceTitle: state.currentSourceTitle,
+        exportedAt: new Date().toISOString(),
+        totalItems: state.filteredFiles.length,
+        files: state.filteredFiles.map((f, idx) => ({
+          stt: idx + 1,
+          name: f.name,
+          id: f.id,
+          link: f.link,
+          type: f.typeLabel,
+          sizeBytes: f.size,
+          zipStatus: f.zipStatus,
+          sourcePath: f.folderPath
+        }))
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      triggerDownload(blob, getExportFilename('json'));
+      showToast('Đã xuất file JSON (.json) thành công!');
+    });
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    /*****************************************************************
+     * 8. SỰ KIỆN GIAO DIỆN & KHỞI TẠO
+     *****************************************************************/
+    document.getElementById('btnSignIn').addEventListener('click', handleGoogleSignIn);
+    document.getElementById('btnFetchFiles').addEventListener('click', handleFetchAllFiles);
+    document.getElementById('btnSaveConfig').addEventListener('click', () => saveConfigToLocal(false));
+
+    elSearchInput.addEventListener('input', applyFiltersAndRender);
+    elTypeFilter.addEventListener('change', applyFiltersAndRender);
+
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.getAttribute('data-sort');
+        if (state.sortKey === key) {
+          state.sortAsc = !state.sortAsc;
+        } else {
+          state.sortKey = key;
+          state.sortAsc = true;
+        }
+        applyFiltersAndRender();
+      });
+    });
+
+    (function init() {
+      elClientId.value = state.clientId;
+      elFolderInput.value = state.folderInput;
+      elGsheetInput.value = state.gsheetInput;
+      elManualToken.value = state.accessToken;
+      elScopeSelect.value = state.scope;
+      updateAuthUI();
+    })();
+  </script>
+</body>
+</html>
