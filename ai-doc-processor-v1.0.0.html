@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Document Agent Pro V1.0.2 - Auto Perspective Dewarp, GCN QSDĐ & CCCD</title>
+  <title>AI Document Agent Pro V1.0.6 - OpenCV Multi-Method Document Dewarp</title>
   <!-- Thư viện PDF-Lib tạo file PDF chuẩn trực tiếp trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <!-- Tesseract.js v5 (WASM Offline OCR tiếng Việt) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Bộ scan chia sẻ với CtyHamGiang: OpenCV, jscanify và hiệu chỉnh ánh sáng -->
+  <script src="./assets/scan-quality.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -539,11 +541,11 @@
   <header>
     <div class="brand">
       <h1>🤖 AI Document Agent Pro</h1>
-      <span class="badge-ai">V1.0.2 • Auto 4-Point Quad Contour & Perspective Dewarp</span>
+      <span class="badge-ai">V1.0.6 • OpenCV + jscanify Adaptive Dewarp</span>
     </div>
     <div class="agent-status">
       <span class="dot dot-ready" id="agentDot"></span>
-      <span id="agentStatusText">AI Vision Agent V1.0.2 sẵn sàng (100% Offline)</span>
+      <span id="agentStatusText">AI Vision Agent V1.0.6 sẵn sàng</span>
     </div>
   </header>
 
@@ -614,7 +616,7 @@
 
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-top">
-          <span id="progressTitle">🤖 AI Agent V1.0.2 đang dò 4 góc & nắn thẳng tài liệu...</span>
+          <span id="progressTitle">🤖 AI Agent V1.0.6 đang dò 4 góc & nắn thẳng tài liệu...</span>
           <span id="progressCount" style="color:var(--accent);">0 / 0</span>
         </div>
         <div class="progress-bar">
@@ -641,7 +643,7 @@
 
       <div class="sets-container" id="setsContainer">
         <div style="text-align:center;padding:40px 20px;color:var(--muted);">
-          Chưa có dữ liệu. Hãy chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.2 tự động cắt và gom thành từng bộ PDF.
+          Chưa có dữ liệu. Hãy chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.6 tự động cắt và gom thành từng bộ PDF.
         </div>
       </div>
     </section>
@@ -676,7 +678,7 @@
 
   <script>
     /*****************************************************************
-     * 1. TRẠNG THÁI HỆ THỐNG V1.0.2
+     * 1. TRẠNG THÁI HỆ THỐNG V1.0.6
      *****************************************************************/
     const appState = {
       pages: [],
@@ -686,8 +688,39 @@
       editingPageId: null,
       editRotation: 0,
       quadPoints: [], // [{x, y}, {x, y}, {x, y}, {x, y}] theo tọa độ normalized [0..1]
-      draggingCornerIdx: -1
+      draggingCornerIdx: -1,
+      opencvReady: false,
+      scanner: null
     };
+
+    let opencvLoadPromise = null;
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Không tải được thư viện ${src}`));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function ensureOpenCv() {
+      if (!opencvLoadPromise) opencvLoadPromise = (async () => {
+        try {
+          if (!window.cv) await loadScriptOnce('./opencv.js');
+          window.cv = await Promise.resolve(window.cv);
+          appState.opencvReady = Boolean(window.cv && window.cv.Mat && window.cv.findContours);
+          if (appState.opencvReady && typeof window.jscanify !== 'function') await loadScriptOnce('./jscanify.min.js');
+          if (appState.opencvReady && typeof window.jscanify === 'function') appState.scanner = new window.jscanify();
+        } catch (error) {
+          console.warn('OpenCV/jscanify không khả dụng; dùng bộ dò dự phòng.', error);
+          appState.opencvReady = false;
+        }
+        return appState.opencvReady;
+      })();
+      return opencvLoadPromise;
+    }
 
     const elDropzone = document.getElementById('dropzone');
     const elFileInput = document.getElementById('fileInput');
@@ -756,7 +789,7 @@
           extractedCode: '',
           isCropped: false,
           detectedQuad: null, // Lưu lại 4 đỉnh AI đã tìm được
-          aiNote: 'Chờ AI Agent V1.0.2 phân tích...'
+          aiNote: 'Chờ AI Agent V1.0.6 phân tích...'
         });
       }
 
@@ -784,7 +817,7 @@
     });
 
     /*****************************************************************
-     * 3. THUẬT TOÁN AI VISION V1.0.2:
+     * 3. THUẬT TOÁN AI VISION V1.0.6:
      *    - PHÂN VÙNG ĐA PHỔ MÀU (GIẤY TRẮNG + BÌA ĐỎ GCN + THẺ CCCD)
      *    - CONNECTED COMPONENT LỚN NHẤT (LOẠI BỎ ÁNH ĐÈN PHẢN CHIẾU TRÊN BÀN)
      *    - TÌM 4 ĐỈNH TỨ GIÁC (EXTREME CORNERS) & NẮN THẲNG PHỐI CẢNH
@@ -817,7 +850,30 @@
     }
 
     // Dò tìm 4 đỉnh tứ giác thực tế của tài liệu trên ảnh
-    function detectDocumentQuadV2(srcCanvas, cropStyle = 'dewarp_tight') {
+    function detectDocumentQuadV3(srcCanvas, cropStyle = 'dewarp_tight') {
+      const fallback = detectDocumentQuadColorV3(srcCanvas, cropStyle);
+      if (!appState.opencvReady) return fallback;
+      const candidates = [];
+      const openCvCandidate = detectDocumentQuadOpenCv(srcCanvas);
+      if (openCvCandidate) candidates.push(openCvCandidate);
+      const scannerCandidate = detectDocumentQuadJscanify(srcCanvas);
+      if (scannerCandidate) candidates.push(scannerCandidate);
+      if (fallback.cropped) candidates.push({
+        quad: fallback.quad.map(point => ({ x: point.x * srcCanvas.width, y: point.y * srcCanvas.height })),
+        method: 'color'
+      });
+      if (!candidates.length) return fallback;
+      candidates.sort((a, b) => scoreDocumentQuad(b, srcCanvas) - scoreDocumentQuad(a, srcCanvas));
+      const best = candidates[0];
+      const normQuad = best.quad.map(point => ({ x: point.x / srcCanvas.width, y: point.y / srcCanvas.height }));
+      const areaRatio = quadAreaRatio(normQuad);
+      if (areaRatio < 0.08 || areaRatio > 0.97) return fallback;
+      return { quad: normQuad, cropped: true,
+        reason: `Đã dò ${best.method === 'opencv' ? 'OpenCV' : best.method === 'jscanify' ? 'jscanify' : 'màu'} & nắn thẳng (${Math.round(areaRatio * 100)}% khung)`,
+        method: best.method };
+    }
+
+    function detectDocumentQuadColorV3(srcCanvas, cropStyle = 'dewarp_tight') {
       const origW = srcCanvas.width;
       const origH = srcCanvas.height;
 
@@ -1048,6 +1104,112 @@
       };
     }
 
+    function quadAreaRatio(points) {
+      return 0.5 * Math.abs(points.reduce((sum, point, index) => {
+        const next = points[(index + 1) % points.length];
+        return sum + point.x * next.y - next.x * point.y;
+      }, 0));
+    }
+
+    function scoreDocumentQuad(candidate, srcCanvas) {
+      const area = quadAreaRatio(candidate.quad.map(p => ({ x: p.x / srcCanvas.width, y: p.y / srcCanvas.height })));
+      let score = area * 0.72;
+      if (candidate.method === 'opencv') score += 0.025;
+      if (candidate.method === 'jscanify') score += 0.02;
+      if (area > 0.88) score -= 0.6;
+      if (area < 0.06) score -= 0.2;
+      const sides = candidate.quad.map((point, i, points) => {
+        const next = points[(i + 1) % points.length];
+        return Math.hypot(point.x - next.x, point.y - next.y);
+      });
+      const oppositeRatio = Math.max(Math.max(sides[0], sides[2]) / Math.max(1, Math.min(sides[0], sides[2])),
+        Math.max(sides[1], sides[3]) / Math.max(1, Math.min(sides[1], sides[3])));
+      if (oppositeRatio > 1.18) score -= Math.min(0.45, (oppositeRatio - 1.18) * 1.5);
+      return score;
+    }
+
+    function orderQuadCorners(points) {
+      const cx = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+      const cy = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+      const clockwise = [...points].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+      const first = clockwise.reduce((best, p, i) => p.x + p.y < clockwise[best].x + clockwise[best].y ? i : best, 0);
+      return clockwise.map((_, i) => clockwise[(first + i) % clockwise.length]);
+    }
+
+    function detectDocumentQuadOpenCv(srcCanvas) {
+      const cv = window.cv;
+      let source, gray, blurred, kernel;
+      const found = [];
+      try {
+        const scale = Math.min(1, 960 / Math.max(srcCanvas.width, srcCanvas.height));
+        const probe = document.createElement('canvas');
+        probe.width = Math.max(1, Math.round(srcCanvas.width * scale));
+        probe.height = Math.max(1, Math.round(srcCanvas.height * scale));
+        const context = probe.getContext('2d', { willReadFrequently: true });
+        context.drawImage(srcCanvas, 0, 0, probe.width, probe.height);
+        source = cv.matFromImageData(context.getImageData(0, 0, probe.width, probe.height));
+        gray = new cv.Mat(); blurred = new cv.Mat(); kernel = cv.Mat.ones(3, 3, cv.CV_8U);
+        cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
+        cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0, 0, cv.BORDER_DEFAULT);
+        for (const [low, high] of [[15, 45], [35, 105], [50, 150], [70, 210]]) {
+          const edges = new cv.Mat(), dilated = new cv.Mat(), contours = new cv.MatVector(), hierarchy = new cv.Mat();
+          try {
+            cv.Canny(blurred, edges, low, high); cv.dilate(edges, dilated, kernel);
+            cv.findContours(dilated, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+            for (let i = 0; i < contours.size(); i++) {
+              const contour = contours.get(i), polygon = new cv.Mat();
+              try {
+                cv.approxPolyDP(contour, polygon, 0.02 * cv.arcLength(contour, true), true);
+                const area = Math.abs(cv.contourArea(polygon));
+                if (polygon.rows !== 4 || area < probe.width * probe.height * 0.02 || area >= probe.width * probe.height * 0.94 || !cv.isContourConvex(polygon)) continue;
+                const points = [];
+                for (let j = 0; j < 4; j++) points.push({ x: polygon.data32S[j * 2] / scale, y: polygon.data32S[j * 2 + 1] / scale });
+                const quad = orderQuadCorners(points);
+                const width = Math.max(Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y), Math.hypot(quad[2].x - quad[3].x, quad[2].y - quad[3].y));
+                const height = Math.max(Math.hypot(quad[3].x - quad[0].x, quad[3].y - quad[0].y), Math.hypot(quad[2].x - quad[1].x, quad[2].y - quad[1].y));
+                if (width / Math.max(1, height) >= 0.22 && width / Math.max(1, height) <= 4.5) found.push({ quad, method: 'opencv' });
+              } finally { contour.delete(); polygon.delete(); }
+            }
+          } finally { edges.delete(); dilated.delete(); contours.delete(); hierarchy.delete(); }
+        }
+      } catch (error) { console.warn('OpenCV contour detection failed.', error); }
+      finally { [source, gray, blurred, kernel].forEach(mat => { if (mat && mat.delete) mat.delete(); }); }
+      return found.sort((a, b) => scoreDocumentQuad(b, srcCanvas) - scoreDocumentQuad(a, srcCanvas))[0] || null;
+    }
+
+    function detectDocumentQuadJscanify(srcCanvas) {
+      if (!appState.scanner || !appState.opencvReady) return null;
+      const cv = window.cv;
+      let source, contour;
+      try {
+        const scale = Math.min(1, 640 / Math.max(srcCanvas.width, srcCanvas.height));
+        const probe = document.createElement('canvas'); probe.width = Math.max(1, Math.round(srcCanvas.width * scale)); probe.height = Math.max(1, Math.round(srcCanvas.height * scale));
+        const context = probe.getContext('2d', { willReadFrequently: true }); context.drawImage(srcCanvas, 0, 0, probe.width, probe.height);
+        source = cv.matFromImageData(context.getImageData(0, 0, probe.width, probe.height));
+        contour = appState.scanner.findPaperContour(source);
+        if (!contour || contour.rows < 4 || Math.abs(cv.contourArea(contour)) < probe.width * probe.height * 0.025) return null;
+        const perimeter = cv.arcLength(contour, true); let points = null;
+        for (const ratio of [0.012, 0.018, 0.025, 0.035]) {
+          const polygon = new cv.Mat();
+          try {
+            cv.approxPolyDP(contour, polygon, ratio * perimeter, true);
+            if (polygon.rows === 4 && cv.isContourConvex(polygon)) {
+              points = Array.from({ length: 4 }, (_, i) => ({ x: polygon.data32S[i * 2], y: polygon.data32S[i * 2 + 1] })); break;
+            }
+          } finally { polygon.delete(); }
+        }
+        if (!points) {
+          const corners = appState.scanner.getCornerPoints(contour);
+          points = [corners.topLeftCorner, corners.topRightCorner, corners.bottomRightCorner, corners.bottomLeftCorner];
+        }
+        if (points.some(p => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y))) return null;
+        const quad = orderQuadCorners(points).map(p => ({ x: p.x / scale, y: p.y / scale }));
+        const area = quadAreaRatio(quad.map(p => ({ x: p.x / srcCanvas.width, y: p.y / srcCanvas.height })));
+        return area > 0.025 && area < 0.92 ? { quad, method: 'jscanify' } : null;
+      } catch (error) { console.warn('jscanify detection failed.', error); return null; }
+      finally { if (contour && contour.delete) contour.delete(); if (source && source.delete) source.delete(); }
+    }
+
     // Nắn thẳng phối cảnh (Perspective / Bilinear Quad Warp) từ 4 góc sang hình chữ nhật phẳng
     function warpPerspectiveFromQuad(srcCanvas, normPts) {
       const sw = srcCanvas.width;
@@ -1061,6 +1223,14 @@
 
       const dstW = Math.max(50, Math.round(Math.max(topW, botW)));
       const dstH = Math.max(50, Math.round(Math.max(leftH, rightH)));
+
+      if (appState.opencvReady && window.ScanQuality && typeof window.ScanQuality.warpPerspective === 'function') {
+        try {
+          const warped = window.ScanQuality.warpPerspective(srcCanvas, pts, { width: dstW, height: dstH }, window.cv);
+          window.ScanQuality.correctLighting(warped, window.cv, {});
+          return warped;
+        } catch (error) { console.warn('OpenCV perspective warp failed; using canvas fallback.', error); }
+      }
 
       const srcCtx = srcCanvas.getContext('2d');
       const srcData = srcCtx.getImageData(0, 0, sw, sh).data;
@@ -1233,7 +1403,7 @@
       const useEnhance = document.getElementById('chkEnhanceContrast').checked;
 
       appState.isProcessing = true;
-      setAgentBusy(true, 'AI Agent V1.0.2 đang dò 4 góc & nắn thẳng tài liệu...');
+      setAgentBusy(true, 'AI Agent V1.0.6 đang dò 4 góc & nắn thẳng tài liệu...');
       document.getElementById('btnRunAgent').disabled = true;
       document.getElementById('btnExportAllZip').disabled = true;
 
@@ -1244,6 +1414,8 @@
       progWrap.classList.add('show');
 
       try {
+        progDetail.textContent = 'Đang khởi tạo OpenCV/jscanify; bộ dò màu dự phòng vẫn sẵn sàng...';
+        await ensureOpenCv();
         if (useOcr && !appState.ocrWorker && window.Tesseract) {
           progDetail.textContent = 'Đang nạp mô hình OCR tiếng Việt (Tesseract WASM)...';
           appState.ocrWorker = await Tesseract.createWorker('vie');
@@ -1272,7 +1444,7 @@
           let resultCanvas = workCanvas;
 
           if (useAutoCrop) {
-            detectRes = detectDocumentQuadV2(workCanvas, cropStyle);
+            detectRes = detectDocumentQuadV3(workCanvas, cropStyle);
             page.detectedQuad = detectRes.quad;
             if (detectRes.cropped) {
               if (cropStyle === 'bbox_only') {
@@ -1329,14 +1501,14 @@
           }
         }
 
-        showToast(`AI Agent V1.0.2 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
+        showToast(`AI Agent V1.0.6 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi xử lý AI: ' + err.message, true);
       } finally {
         appState.isProcessing = false;
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.2 sẵn sàng (100% Offline)');
+        setAgentBusy(false, 'AI Vision Agent V1.0.6 sẵn sàng (100% Offline)');
         document.getElementById('btnRunAgent').disabled = false;
         document.getElementById('btnExportAllZip').disabled = false;
       }
@@ -1522,6 +1694,7 @@
       appState.editRotation = 0;
       document.getElementById('modalTitle').textContent = `✂️ Chỉnh vùng cắt 4 góc: ${page.filename}`;
 
+      await ensureOpenCv();
       modalRawImg = await loadImageElement(page.originalUrl);
       rebuildRotatedSourceCanvas();
 
@@ -1529,7 +1702,7 @@
       if (page.detectedQuad && page.detectedQuad.length === 4) {
         appState.quadPoints = page.detectedQuad.map(pt => ({ x: pt.x, y: pt.y }));
       } else {
-        const det = detectDocumentQuadV2(rotatedSourceCanvas, document.getElementById('selCropStyle').value);
+        const det = detectDocumentQuadV3(rotatedSourceCanvas, document.getElementById('selCropStyle').value);
         appState.quadPoints = det.quad;
       }
 
@@ -1655,7 +1828,7 @@
 
     document.getElementById('btnAutoDetectInModal').addEventListener('click', () => {
       if (!rotatedSourceCanvas) return;
-      const det = detectDocumentQuadV2(rotatedSourceCanvas, document.getElementById('selCropStyle').value);
+      const det = detectDocumentQuadV3(rotatedSourceCanvas, document.getElementById('selCropStyle').value);
       appState.quadPoints = det.quad;
       drawInteractiveQuadEditor();
       showToast('AI đã tự động bắt lại 4 góc tài liệu!');
@@ -1732,7 +1905,7 @@
       } catch (err) {
         showToast('Lỗi tạo PDF: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.2 sẵn sàng (100% Offline)');
+        setAgentBusy(false, 'AI Vision Agent V1.0.6 sẵn sàng (100% Offline)');
       }
     };
 
@@ -1864,7 +2037,7 @@
         showToast('Lỗi xuất gói ZIP: ' + err.message, true);
       } finally {
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.2 sẵn sàng (100% Offline)');
+        setAgentBusy(false, 'AI Vision Agent V1.0.6 sẵn sàng (100% Offline)');
         document.getElementById('btnExportAllZip').disabled = false;
       }
     });
