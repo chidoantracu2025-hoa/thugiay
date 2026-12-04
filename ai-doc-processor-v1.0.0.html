@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Document Agent Pro V1.0.7 - OpenCV Dewarp &amp; Google Drive API</title>
+  <title>AI Document Agent Pro V1.0.8 - Smart AI 4-Corner Detection &amp; Google Drive API</title>
   <!-- Thư viện PDF-Lib tạo file PDF chuẩn trực tiếp trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <!-- Tesseract.js v5 (WASM Offline OCR tiếng Việt) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <!-- Bộ scan chia sẻ với CtyHamGiang: OpenCV, jscanify và hiệu chỉnh ánh sáng -->
   <script src="./assets/scan-quality.js"></script>
+  <script src="./assets/a4-document-detector.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -719,11 +720,11 @@
   <header>
     <div class="brand">
       <h1>🤖 AI Document Agent Pro</h1>
-      <span class="badge-ai">V1.0.7 • OpenCV + jscanify + Google Drive API</span>
+      <span class="badge-ai">V1.0.8 • Smart 4-Corner AI + Google Drive API</span>
     </div>
     <div class="agent-status">
       <span class="dot dot-ready" id="agentDot"></span>
-      <span id="agentStatusText">AI Vision Agent V1.0.7 sẵn sàng</span>
+      <span id="agentStatusText">AI Vision Agent V1.0.8 sẵn sàng</span>
     </div>
   </header>
 
@@ -929,7 +930,7 @@
 
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-top">
-          <span id="progressTitle">🤖 AI Agent V1.0.7 đang xử lý...</span>
+          <span id="progressTitle">🤖 AI Agent V1.0.8 đang xử lý...</span>
           <span id="progressCount" style="color:var(--accent);">0 / 0</span>
         </div>
         <div class="progress-bar">
@@ -956,7 +957,7 @@
 
       <div class="sets-container" id="setsContainer">
         <div style="text-align:center;padding:40px 20px;color:var(--muted);">
-          Chưa có dữ liệu. Hãy lấy file từ Google Drive ở trên hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.7 tự động cắt và gom thành từng bộ PDF.
+          Chưa có dữ liệu. Hãy lấy file từ Google Drive ở trên hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.8 tự động cắt và gom thành từng bộ PDF.
         </div>
       </div>
     </section>
@@ -991,7 +992,7 @@
 
   <script>
     /*****************************************************************
-     * 1. TRẠNG THÁI HỆ THỐNG V1.0.7 (GIỮ NGUYÊN LÕI NHẬN DIỆN V1.0.6)
+     * 1. TRẠNG THÁI HỆ THỐNG V1.0.8 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.7)
      *****************************************************************/
     const appState = {
       pages: [],
@@ -1681,7 +1682,7 @@
       } finally {
         driveState.isScanning = false;
         btnScan.disabled = false;
-        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.8 sẵn sàng');
       }
     }
 
@@ -1879,7 +1880,7 @@
         console.error(err);
         showToast('Lỗi tải file từ Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.8 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -1915,7 +1916,7 @@
         console.error(err);
         showToast('Lỗi tải file Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.8 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2053,7 +2054,7 @@
           extractedCode: '',
           isCropped: false,
           detectedQuad: null, // Lưu lại 4 đỉnh AI đã tìm được
-          aiNote: 'Chờ AI Agent V1.0.7 phân tích...'
+          aiNote: 'Chờ AI Agent V1.0.8 phân tích...'
         });
       }
 
@@ -2081,7 +2082,7 @@
     });
 
     /*****************************************************************
-     * 3. THUẬT TOÁN AI VISION V1.0.6:
+     * 3. THUẬT TOÁN AI VISION V1.0.8:
      *    - PHÂN VÙNG ĐA PHỔ MÀU (GIẤY TRẮNG + BÌA ĐỎ GCN + THẺ CCCD)
      *    - CONNECTED COMPONENT LỚN NHẤT (LOẠI BỎ ÁNH ĐÈN PHẢN CHIẾU TRÊN BÀN)
      *    - TÌM 4 ĐỈNH TỨ GIÁC (EXTREME CORNERS) & NẮN THẲNG PHỐI CẢNH
@@ -2114,30 +2115,152 @@
     }
 
     // Dò tìm 4 đỉnh tứ giác thực tế của tài liệu trên ảnh
-    function detectDocumentQuadV3(srcCanvas, cropStyle = 'dewarp_tight') {
+    function detectDocumentQuadV4(srcCanvas, cropStyle = 'dewarp_tight', options = {}) {
       const fallback = detectDocumentQuadColorV3(srcCanvas, cropStyle);
-      if (!appState.opencvReady) return fallback;
       const candidates = [];
-      const openCvCandidate = detectDocumentQuadOpenCv(srcCanvas);
-      if (openCvCandidate) candidates.push(openCvCandidate);
-      const scannerCandidate = detectDocumentQuadJscanify(srcCanvas);
-      if (scannerCandidate) candidates.push(scannerCandidate);
-      if (fallback.cropped) candidates.push({
-        quad: fallback.quad.map(point => ({ x: point.x * srcCanvas.width, y: point.y * srcCanvas.height })),
-        method: 'color'
-      });
-      if (!candidates.length) return fallback;
-      candidates.sort((a, b) => scoreDocumentQuad(b, srcCanvas) - scoreDocumentQuad(a, srcCanvas));
-      const best = candidates[0];
-      const normQuad = best.quad.map(point => ({ x: point.x / srcCanvas.width, y: point.y / srcCanvas.height }));
-      const areaRatio = quadAreaRatio(normQuad);
-      if (areaRatio < 0.08 || areaRatio > 0.97) return fallback;
-      return { quad: normQuad, cropped: true,
-        reason: `Đã dò ${best.method === 'opencv' ? 'OpenCV' : best.method === 'jscanify' ? 'jscanify' : 'màu'} & nắn thẳng (${Math.round(areaRatio * 100)}% khung)`,
-        method: best.method };
+      if (fallback.cropped) candidates.push({quad: fallback.quad.map(p => ({x:p.x*srcCanvas.width,y:p.y*srcCanvas.height})), method:'color'});
+      if (!appState.opencvReady) return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, options);
+
+      const openCv = detectDocumentQuadOpenCvV2(srcCanvas, options);
+      if (openCv) candidates.push(openCv);
+      const scanner = detectDocumentQuadJscanify(srcCanvas);
+      if (scanner) candidates.push(scanner);
+
+      // CtyHamGiang paper masks recover shaded paper, glare-broken edges and open GCN spreads.
+      if (window.A4DocumentDetector && typeof window.A4DocumentDetector.detect === 'function') {
+        let source, gray, blurred;
+        try {
+          const scale = Math.min(1, 960 / Math.max(srcCanvas.width, srcCanvas.height));
+          const probe = document.createElement('canvas');
+          probe.width = Math.max(1, Math.round(srcCanvas.width * scale));
+          probe.height = Math.max(1, Math.round(srcCanvas.height * scale));
+          const ctx = probe.getContext('2d', {willReadFrequently:true});
+          ctx.drawImage(srcCanvas, 0, 0, probe.width, probe.height);
+          source = window.cv.matFromImageData(ctx.getImageData(0, 0, probe.width, probe.height));
+          gray = new window.cv.Mat(); blurred = new window.cv.Mat();
+          window.cv.cvtColor(source, gray, window.cv.COLOR_RGBA2GRAY);
+          window.cv.GaussianBlur(gray, blurred, new window.cv.Size(5,5), 0, 0, window.cv.BORDER_DEFAULT);
+          const paper = window.A4DocumentDetector.detect(window.cv, source, blurred, srcCanvas, scale,
+            {preferSpread: options.preferSpread === true, documentType: options.documentType || '', fast:false});
+          if (paper && paper.corners && paper.corners.length === 4) {
+            candidates.push({quad:orderQuadCorners(paper.corners), method:'paper', paperConfidence:paper.paperConfidence||0});
+            const spread = window.A4DocumentDetector.recoverSpread(srcCanvas, paper);
+            if (spread && spread.corners && spread.corners.length === 4)
+              candidates.push({quad:orderQuadCorners(spread.corners), method:'spread', paperConfidence:spread.paperConfidence||0.65});
+          }
+        } catch(error) { console.warn('A4 paper recovery detector failed.', error); }
+        finally { [source,gray,blurred].forEach(mat=>{if(mat&&mat.delete)mat.delete();}); }
+      }
+
+      const areaHint = candidates.length ? Math.max(...candidates.map(c=>quadAreaRatio(c.quad.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height}))))) : 0;
+      if (areaHint < 0.58 || candidates.length < 2) {
+        const retry = detectDocumentQuadOpenCvV2(srcCanvas, {...options,maxDimension:480,relaxed:true});
+        if(retry)candidates.push(retry);
+      }
+      return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, options);
     }
 
-    function detectDocumentQuadColorV3(srcCanvas, cropStyle = 'dewarp_tight') {
+    function finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, options = {}) {
+      const scored = candidates.filter(c=>isPlausibleDocumentQuad(c.quad,srcCanvas))
+        .map(candidate=>({candidate,score:scoreDocumentQuadV2(candidate,srcCanvas,options)}))
+        .sort((a,b)=>b.score-a.score);
+      if(!scored.length)return fallback;
+      let best=scored[0].candidate;
+      const agreeing=scored.slice(1).filter(item=>quadsAgree(best.quad,item.candidate.quad,srcCanvas));
+      if(agreeing.length){
+        const group=[best,...agreeing.map(item=>item.candidate)];
+        best={...best,quad:best.quad.map((p,i)=>({
+          x:group.reduce((sum,c)=>sum+c.quad[i].x,0)/group.length,
+          y:group.reduce((sum,c)=>sum+c.quad[i].y,0)/group.length
+        })),method:`${best.method}+consensus`};
+      }
+      const normQuad=best.quad.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height}));
+      const area=quadAreaRatio(normQuad);
+      if(area<0.055||area>0.965)return fallback;
+      const supports=1+agreeing.length;
+      return {quad:normQuad,cropped:true,reason:`Đã dò đa phương thức (${best.method}; ${supports} bộ dò đồng thuận, ${Math.round(area*100)}% khung)`,method:best.method,confidence:Math.min(0.99,scored[0].score+(supports-1)*0.07)};
+    }
+
+    function isPlausibleDocumentQuad(points,srcCanvas){
+      if(!points||points.length!==4||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return false;
+      const area=quadAreaRatio(points.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height})));
+      if(area<0.045||area>0.985)return false;
+      const q=orderQuadCorners(points);
+      const sides=q.map((p,i)=>Math.hypot(q[(i+1)%4].x-p.x,q[(i+1)%4].y-p.y));
+      if(sides.some(side=>side<Math.min(srcCanvas.width,srcCanvas.height)*0.055))return false;
+      if(Math.max(...sides)/Math.max(1,Math.min(...sides))>12)return false;
+      const turns=q.map((p,i)=>{const a=q[(i+1)%4],b=q[(i+2)%4];return (a.x-p.x)*(b.y-a.y)-(a.y-p.y)*(b.x-a.x);});
+      if(turns.some(turn=>Math.abs(turn)<1)||turns.some(turn=>Math.sign(turn)!==Math.sign(turns[0])))return false;
+      const margin=Math.min(...q.map(p=>Math.min(p.x,p.y,srcCanvas.width-p.x,srcCanvas.height-p.y)));
+      return margin>=-Math.min(srcCanvas.width,srcCanvas.height)*0.01;
+    }
+
+    function scoreDocumentQuadV2(candidate,srcCanvas,options={}){
+      const q=orderQuadCorners(candidate.quad);
+      const area=quadAreaRatio(q.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height})));
+      const sides=q.map((p,i)=>Math.hypot(q[(i+1)%4].x-p.x,q[(i+1)%4].y-p.y));
+      const width=Math.max(sides[0],sides[2]),height=Math.max(sides[1],sides[3]);
+      const aspect=Math.max(width,height)/Math.max(1,Math.min(width,height));
+      const type=String(options.documentType||'').toLowerCase();
+      const expected=type==='cccd'?1.586:(options.preferSpread?1.95:1.65);
+      const aspectFit=Math.exp(-Math.abs(Math.log(aspect/expected))*0.72);
+      const oppositeFit=Math.exp(-Math.abs(Math.log(Math.max(sides[0],sides[2])/Math.max(1,Math.min(sides[0],sides[2]))))*0.8-Math.abs(Math.log(Math.max(sides[1],sides[3])/Math.max(1,Math.min(sides[1],sides[3]))))*0.8);
+      const cx=q.reduce((sum,p)=>sum+p.x/4,0)/srcCanvas.width,cy=q.reduce((sum,p)=>sum+p.y/4,0)/srcCanvas.height;
+      const centerFit=1-Math.min(1,Math.hypot(cx-0.5,cy-0.5)*0.65);
+      const margin=Math.min(...q.map(p=>Math.min(p.x,p.y,srcCanvas.width-p.x,srcCanvas.height-p.y)))/Math.min(srcCanvas.width,srcCanvas.height);
+      let score=area*0.36+aspectFit*0.21+oppositeFit*0.19+centerFit*0.10+Math.min(0.08,Math.max(0,margin)*2);
+      if(candidate.method==='opencv')score+=0.025;
+      if(candidate.method==='paper')score+=0.055+Math.min(0.06,candidate.paperConfidence*0.06);
+      if(candidate.method==='spread')score+=0.07;
+      if(candidate.method==='jscanify')score+=0.035;
+      if(area>0.88)score-=(area-0.88)*2.5;
+      if(area<0.10)score-=0.12;
+      if(options.preferSpread&&aspect>1.55&&aspect<2.6&&area>0.22)score+=0.08;
+      if(!options.preferSpread&&aspect>1.78)score-=0.08;
+      return score;
+    }
+
+    function quadsAgree(a,b,srcCanvas){
+      const tolerance=Math.max(srcCanvas.width,srcCanvas.height)*0.055;
+      return a.every((p,i)=>Math.hypot(p.x-b[i].x,p.y-b[i].y)<=tolerance);
+    }
+
+    function detectDocumentQuadOpenCvV2(srcCanvas,options={}){
+      const cv=window.cv;let source,gray,blurred,kernel;const found=[];
+      try{
+        const maxDimension=options.maxDimension||960,scale=Math.min(1,maxDimension/Math.max(srcCanvas.width,srcCanvas.height));
+        const probe=document.createElement('canvas');probe.width=Math.max(1,Math.round(srcCanvas.width*scale));probe.height=Math.max(1,Math.round(srcCanvas.height*scale));
+        const ctx=probe.getContext('2d',{willReadFrequently:true});ctx.drawImage(srcCanvas,0,0,probe.width,probe.height);
+        source=cv.matFromImageData(ctx.getImageData(0,0,probe.width,probe.height));gray=new cv.Mat();blurred=new cv.Mat();
+        kernel=cv.Mat.ones(options.relaxed?5:3,options.relaxed?5:3,cv.CV_8U);
+        cv.cvtColor(source,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blurred,new cv.Size(5,5),0,0,cv.BORDER_DEFAULT);
+        const thresholds=options.relaxed?[[10,35],[22,70],[35,105]]:[[15,45],[25,75],[35,105],[50,150],[70,210]];
+        for(const [low,high] of thresholds){
+          const edges=new cv.Mat(),joined=new cv.Mat(),contours=new cv.MatVector(),hierarchy=new cv.Mat();
+          try{
+            cv.Canny(blurred,edges,low,high);cv.morphologyEx(edges,joined,cv.MORPH_CLOSE,kernel);
+            cv.findContours(joined,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+            for(let i=0;i<contours.size();i++){
+              const contour=contours.get(i),polygon=new cv.Mat();
+              try{
+                const perimeter=cv.arcLength(contour,true);
+                for(const epsilon of [0.012,0.018,0.025,0.035]){
+                  cv.approxPolyDP(contour,polygon,epsilon*perimeter,true);
+                  const area=Math.abs(cv.contourArea(polygon));
+                  if(polygon.rows!==4||area<probe.width*probe.height*0.016||area>=probe.width*probe.height*0.975||!cv.isContourConvex(polygon))continue;
+                  const quad=orderQuadCorners(Array.from({length:4},(_,j)=>({x:polygon.data32S[j*2]/scale,y:polygon.data32S[j*2+1]/scale})));
+                  if(isPlausibleDocumentQuad(quad,srcCanvas))found.push({quad,method:'opencv'});
+                  break;
+                }
+              }finally{contour.delete();polygon.delete();}
+            }
+          }finally{edges.delete();joined.delete();contours.delete();hierarchy.delete();}
+        }
+      }catch(error){console.warn('Multi-threshold OpenCV quad detection failed.',error);}
+      finally{[source,gray,blurred,kernel].forEach(mat=>{if(mat&&mat.delete)mat.delete();});}
+      found.sort((a,b)=>scoreDocumentQuadV2(b,srcCanvas,options)-scoreDocumentQuadV2(a,srcCanvas,options));
+      return found[0]||null;
+    }    function detectDocumentQuadColorV3(srcCanvas, cropStyle = 'dewarp_tight') {
       const origW = srcCanvas.width;
       const origH = srcCanvas.height;
 
@@ -2667,7 +2790,7 @@
       const useEnhance = document.getElementById('chkEnhanceContrast').checked;
 
       appState.isProcessing = true;
-      setAgentBusy(true, 'AI Agent V1.0.7 đang dò 4 góc & nắn thẳng tài liệu...');
+      setAgentBusy(true, 'AI Agent V1.0.8 đang dò 4 góc & nắn thẳng tài liệu...');
       document.getElementById('btnRunAgent').disabled = true;
       document.getElementById('btnExportAllZip').disabled = true;
 
@@ -2708,7 +2831,11 @@
           let resultCanvas = workCanvas;
 
           if (useAutoCrop) {
-            detectRes = detectDocumentQuadV3(workCanvas, cropStyle);
+            const detectionHint = useVision ? classifyByVisualFeatures(workCanvas, workCtx) : { docType: page.docType || '' };
+            detectRes = detectDocumentQuadV4(workCanvas, cropStyle, {
+              documentType: detectionHint.docType || page.docType || '',
+              preferSpread: detectionHint.docType === 'GCN' || page.docType === 'GCN'
+            });
             page.detectedQuad = detectRes.quad;
             if (detectRes.cropped) {
               if (cropStyle === 'bbox_only') {
@@ -2765,14 +2892,14 @@
           }
         }
 
-        showToast(`AI Agent V1.0.7 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
+        showToast(`AI Agent V1.0.8 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi xử lý AI: ' + err.message, true);
       } finally {
         appState.isProcessing = false;
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.8 sẵn sàng');
         document.getElementById('btnRunAgent').disabled = false;
         document.getElementById('btnExportAllZip').disabled = false;
       }
@@ -2966,7 +3093,7 @@
       if (page.detectedQuad && page.detectedQuad.length === 4) {
         appState.quadPoints = page.detectedQuad.map(pt => ({ x: pt.x, y: pt.y }));
       } else {
-        const det = detectDocumentQuadV3(rotatedSourceCanvas, document.getElementById('selCropStyle').value);
+        const det = detectDocumentQuadV4(rotatedSourceCanvas, document.getElementById('selCropStyle').value, { documentType: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType || '', preferSpread: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType === 'GCN' });
         appState.quadPoints = det.quad;
       }
 
@@ -3092,7 +3219,7 @@
 
     document.getElementById('btnAutoDetectInModal').addEventListener('click', () => {
       if (!rotatedSourceCanvas) return;
-      const det = detectDocumentQuadV3(rotatedSourceCanvas, document.getElementById('selCropStyle').value);
+      const det = detectDocumentQuadV4(rotatedSourceCanvas, document.getElementById('selCropStyle').value, { documentType: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType || '', preferSpread: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType === 'GCN' });
       appState.quadPoints = det.quad;
       drawInteractiveQuadEditor();
       showToast('AI đã tự động bắt lại 4 góc tài liệu!');
@@ -3169,7 +3296,7 @@
       } catch (err) {
         showToast('Lỗi tạo PDF: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.8 sẵn sàng');
       }
     };
 
@@ -3301,7 +3428,7 @@
         showToast('Lỗi xuất gói ZIP: ' + err.message, true);
       } finally {
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.7 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.8 sẵn sàng');
         document.getElementById('btnExportAllZip').disabled = false;
       }
     });
