@@ -1037,6 +1037,7 @@
     const driveState = {
       clientId: readDriveCfg('clientId', ''),
       scope: readDriveCfg('scope', 'https://www.googleapis.com/auth/drive.readonly'),
+      grantedScope: readDriveCfg('grantedScope', ''),
       accessToken: readDriveCfg('accessToken', ''),
       tokenExpiry: Number(readDriveCfg('tokenExpiry', '0')) || 0,
       apiKey: readDriveCfg('apiKey', ''),
@@ -1051,7 +1052,9 @@
       scannedEntries: [], // Toàn bộ file & folder quét được
       filteredEntries: [], // Danh sách sau khi áp dụng bộ lọc
       selectedIds: new Set(),
-      isScanning: false
+      isScanning: false,
+      lastScanFolderId: '',
+      lastScanFolderName: ''
     };
 
     function syncDriveUiFromState() {
@@ -1094,6 +1097,7 @@
       const getVal = id => (document.getElementById(id)?.value || '').trim();
       const getChk = id => Boolean(document.getElementById(id)?.checked);
 
+      const prevScope = driveState.scope;
       driveState.clientId = getVal('driveClientId');
       driveState.scope = getVal('driveScope') || 'https://www.googleapis.com/auth/drive.readonly';
       driveState.apiKey = getVal('driveApiKey');
@@ -1110,9 +1114,21 @@
         driveState.accessToken = manualToken;
         driveState.tokenExpiry = manualToken ? Date.now() + 55 * 60 * 1000 : 0;
         driveState.userEmail = '';
+        driveState.grantedScope = '';
         writeDriveCfg('accessToken', driveState.accessToken);
         writeDriveCfg('tokenExpiry', driveState.tokenExpiry || '');
         writeDriveCfg('userEmail', '');
+        writeDriveCfg('grantedScope', '');
+      } else if (prevScope !== driveState.scope && driveState.accessToken && driveState.clientId) {
+        // Phạm vi quyền thay đổi: yêu cầu đăng nhập lại để token mới có đủ scope đã chọn
+        driveState.accessToken = '';
+        driveState.tokenExpiry = 0;
+        driveState.grantedScope = '';
+        writeDriveCfg('accessToken', '');
+        writeDriveCfg('tokenExpiry', '');
+        writeDriveCfg('grantedScope', '');
+        const tokenEl = document.getElementById('driveManualToken');
+        if (tokenEl) tokenEl.value = '';
       }
 
       writeDriveCfg('clientId', driveState.clientId);
@@ -1151,8 +1167,14 @@
         return;
       }
       if (isDriveTokenValid()) {
-        badge.textContent = driveState.userEmail ? `Đã kết nối: ${driveState.userEmail}` : 'Đã kết nối Google Drive';
-        badge.className = 'drive-badge ok';
+        const scopeShort = driveState.grantedScope
+          ? (driveState.grantedScope.includes('drive.readonly') ? 'readonly'
+            : driveState.grantedScope.includes('/auth/drive.file') ? 'drive.file'
+            : driveState.grantedScope.includes('/auth/drive') ? 'full' : 'khác')
+          : '';
+        const scopeTag = scopeShort ? ` [${scopeShort}]` : '';
+        badge.textContent = (driveState.userEmail ? `Đã kết nối: ${driveState.userEmail}` : 'Đã kết nối Google Drive') + scopeTag;
+        badge.className = scopeShort === 'drive.file' ? 'drive-badge warn' : 'drive-badge ok';
       } else if (driveState.accessToken) {
         badge.textContent = 'Token hết hạn (chờ gia hạn)';
         badge.className = 'drive-badge warn';
@@ -1219,8 +1241,10 @@
             const expiresInSec = Number(resp.expires_in) || 3600;
             driveState.accessToken = resp.access_token;
             driveState.tokenExpiry = Date.now() + Math.max(60, expiresInSec - 120) * 1000;
+            driveState.grantedScope = String(resp.scope || driveState.scope || '');
             writeDriveCfg('accessToken', driveState.accessToken);
             writeDriveCfg('tokenExpiry', driveState.tokenExpiry);
+            writeDriveCfg('grantedScope', driveState.grantedScope);
             const tokenEl = document.getElementById('driveManualToken');
             if (tokenEl) tokenEl.value = driveState.accessToken;
             updateDriveAuthBadge();
@@ -1316,7 +1340,7 @@
       const name = String(entry.name || '').toLowerCase();
       if (mime === 'application/vnd.google-apps.folder') return 'dir';
       if (mime === 'application/pdf' || /\.pdf$/i.test(name)) return 'pdf';
-      if (mime === 'image/jpeg' || /\.jpe?g$/i.test(name)) return 'jpg';
+      if (mime === 'image/jpeg' || mime === 'image/jpg' || mime === 'image/pjpeg' || /\.jpe?g$/i.test(name)) return 'jpg';
       if (mime === 'image/png' || /\.png$/i.test(name)) return 'png';
       if (mime === 'image/webp' || /\.(webp|gif|bmp|heic|heif)$/i.test(name) || mime.startsWith('image/')) return 'webp';
       return 'other';
@@ -1424,12 +1448,47 @@
       const selectedFiles = files.filter(e => driveState.selectedIds.has(e.id));
       const totalSelectedBytes = selectedFiles.reduce((sum, e) => sum + Number(e.size || 0), 0);
 
-      summaryEl.textContent = `${files.length} file phù hợp • ${dirs.length} thư mục con • Đã chọn ${selectedFiles.length} (${formatBytes(totalSelectedBytes)})`;
+      const rawFiles = driveState.scannedEntries.filter(e => e.kind !== 'dir');
+      const rawDirs = driveState.scannedEntries.filter(e => e.kind === 'dir');
+
+      summaryEl.textContent = `${files.length} file phù hợp (trong ${rawFiles.length} file quét được) • ${dirs.length} thư mục con • Đã chọn ${selectedFiles.length} (${formatBytes(totalSelectedBytes)})`;
       document.getElementById('btnDriveImportSelected').disabled = selectedFiles.length === 0;
       document.getElementById('btnDriveDownloadZipSelected').disabled = selectedFiles.length === 0;
 
       if (!items.length) {
-        listEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;">Không có file hoặc thư mục con nào khớp bộ lọc hiện tại.</div>`;
+        let diagHtml = '';
+        if (driveState.scannedEntries.length === 0) {
+          const isDriveFileScope = (driveState.grantedScope || driveState.scope || '').includes('drive.file')
+            && !(driveState.grantedScope || '').includes('drive.readonly')
+            && !(driveState.grantedScope || '').endsWith('/auth/drive');
+          diagHtml = `
+            <div style="padding:16px;text-align:left;color:#cbd5e1;font-size:12px;line-height:1.55;">
+              <div style="color:#fcd34d;font-weight:700;margin-bottom:6px;">⚠️ Google Drive API trả về 0 mục trong thư mục "${escapeHtml(driveState.lastScanFolderName || driveState.lastScanFolderId || 'Drive')}".</div>
+              ${isDriveFileScope
+                ? `<div style="margin-bottom:6px;color:#fca5a5;">• <b>Nguyên nhân phổ biến:</b> Bạn đang dùng phạm vi quyền <code>drive.file</code>. Với quyền này, Google Drive <b>chỉ hiển thị file do chính ứng dụng này tải lên</b> và ẩn toàn bộ file JPG có sẵn trong thư mục. Hãy mở mục <b>Cấu hình kết nối Google Drive API</b>, chọn <code>drive.readonly</code> rồi bấm <b>🔑 Đăng nhập Google Drive</b> lại!</div>`
+                : `<div style="margin-bottom:6px;">• Nếu file nằm trong <b>Shared with me / Bộ nhớ dùng chung</b> hoặc chưa cấp quyền đủ, hãy đảm bảo bạn đã tích chọn ô cấp quyền Drive trên màn hình đăng nhập Google và chọn phạm vi <code>drive.readonly</code>.</div>`}
+              <div>• Hoặc kiểm tra lại <b>Folder ID / Link thư mục</b> xem đã đúng thư mục chứa file JPG chưa (hiện đang quét ID: <code>${escapeHtml(driveState.lastScanFolderId || 'root')}</code>).</div>
+            </div>`;
+        } else if (rawFiles.length === 0 && rawDirs.length > 0) {
+          diagHtml = `
+            <div style="padding:16px;text-align:center;color:#cbd5e1;font-size:12px;line-height:1.5;">
+              <div style="color:#93c5fd;font-weight:700;margin-bottom:8px;">📁 Thư mục này có ${rawDirs.length} thư mục con nhưng không có file nằm trực tiếp ở cấp ngoài (hoặc đang tắt hiển thị thư mục con).</div>
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="quickScanWithSubfolders()">🔍 Quét cả thư mục con ngay</button>
+                <button type="button" class="btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="quickShowSubfolders()">📁 Hiện danh sách thư mục con</button>
+              </div>
+            </div>`;
+        } else {
+          const counts = {};
+          rawFiles.forEach(f => { counts[f.kind] = (counts[f.kind] || 0) + 1; });
+          const breakdown = Object.entries(counts).map(([k, v]) => `${k.toUpperCase()}: ${v}`).join(', ');
+          diagHtml = `
+            <div style="padding:16px;text-align:center;color:#cbd5e1;font-size:12px;line-height:1.5;">
+              <div style="color:#fcd34d;font-weight:700;margin-bottom:8px;">🔍 Drive đã quét thấy ${rawFiles.length} file (${escapeHtml(breakdown)}), nhưng bị ẩn bởi bộ lọc hiện tại.</div>
+              <button type="button" class="btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="quickResetDriveFilters()">↺ Đặt lại bộ lọc (hiện toàn bộ ảnh)</button>
+            </div>`;
+        }
+        listEl.innerHTML = diagHtml;
         return;
       }
 
@@ -1481,11 +1540,40 @@
       scanDriveFolder(folderId, { pushName: folderName });
     });
 
+    window.quickScanWithSubfolders = function() {
+      const chkInc = document.getElementById('fltIncludeSubfolders');
+      const chkShow = document.getElementById('fltShowSubfolders');
+      if (chkInc) chkInc.checked = true;
+      if (chkShow) chkShow.checked = true;
+      saveDriveUiToState();
+      scanDriveFolder();
+    };
+
+    window.quickShowSubfolders = function() {
+      const chkShow = document.getElementById('fltShowSubfolders');
+      if (chkShow) chkShow.checked = true;
+      saveDriveUiToState();
+      applyDriveFilters(true);
+    };
+
+    window.quickResetDriveFilters = function() {
+      ['fltTypeJpg', 'fltTypePng', 'fltTypeWebp', 'fltShowSubfolders'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.checked = true;
+      });
+      ['fltNameInclude', 'fltNameExclude', 'fltCustomExts', 'fltModifiedAfter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      saveDriveUiToState();
+      applyDriveFilters(false);
+    };
+
     async function scanDriveFolder(targetFolderId, navOptions = {}) {
       if (driveState.isScanning) return;
       driveState.isScanning = true;
       saveDriveUiToState();
-      const folderId = targetFolderId || parseDriveFolderId(driveState.folderInput);
+      let folderId = targetFolderId || parseDriveFolderId(driveState.folderInput);
       const includeSubfolders = document.getElementById('fltIncludeSubfolders').checked;
       const maxDepth = Math.max(1, parseInt(document.getElementById('fltSubfolderDepth').value || '3', 10));
       const maxFiles = parseInt(document.getElementById('driveMaxFiles').value || '300', 10);
@@ -1498,12 +1586,21 @@
         let rootName = folderId === 'root' ? 'My Drive (Gốc)' : (navOptions.pushName || folderId);
         if (folderId !== 'root') {
           const meta = await driveFetchJson(
-            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed&supportsAllDrives=true`
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed,shortcutDetails(targetId,targetMimeType)&supportsAllDrives=true`
           );
           if (!meta || meta.trashed) throw new Error('Thư mục Google Drive không tồn tại hoặc đã bị xóa.');
-          if (meta.mimeType !== 'application/vnd.google-apps.folder') throw new Error('ID vừa nhập không phải là thư mục Google Drive.');
+          if (meta.mimeType === 'application/vnd.google-apps.shortcut' && meta.shortcutDetails?.targetId) {
+            folderId = meta.shortcutDetails.targetId;
+            if (meta.shortcutDetails.targetMimeType !== 'application/vnd.google-apps.folder') {
+              throw new Error('Lối tắt vừa nhập không trỏ tới một thư mục Google Drive.');
+            }
+          } else if (meta.mimeType !== 'application/vnd.google-apps.folder') {
+            throw new Error('ID vừa nhập không phải là thư mục Google Drive.');
+          }
           rootName = meta.name || rootName;
         }
+        driveState.lastScanFolderId = folderId;
+        driveState.lastScanFolderName = rootName;
 
         if (navOptions.pushName) {
           driveState.folderStack.push({ id: folderId, name: rootName });
@@ -1514,24 +1611,27 @@
         }
 
         const collected = [];
-        let fileCount = 0;
+        let matchedFileCount = 0;
+        let rawScannedCount = 0;
+        const HARD_RAW_CAP = 5000;
         const queue = [{ id: folderId, prefix: '', folderName: '', depth: 0 }];
         const visitedFolders = new Set([folderId]);
 
         while (queue.length > 0) {
-          if (maxFiles > 0 && fileCount >= maxFiles) break;
+          if ((maxFiles > 0 && matchedFileCount >= maxFiles) || rawScannedCount >= HARD_RAW_CAP) break;
           const current = queue.shift();
           let pageToken = '';
 
           do {
             const q = `'${current.id.replace(/'/g, "\\'")}' in parents and trashed = false`;
-            let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,shortcutDetails(targetId,targetMimeType))')}&pageSize=1000&orderBy=folder,name&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+            let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,shortcutDetails(targetId,targetMimeType))')}&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${current.id !== 'root' ? '&corpora=allDrives' : ''}`;
             if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
 
             const data = await driveFetchJson(url);
             const items = Array.isArray(data.files) ? data.files : [];
 
             for (const rawItem of items) {
+              rawScannedCount++;
               const isShortcut = rawItem.mimeType === 'application/vnd.google-apps.shortcut' && rawItem.shortcutDetails;
               const effectiveId = isShortcut ? (rawItem.shortcutDetails.targetId || rawItem.id) : rawItem.id;
               const effectiveMime = isShortcut ? (rawItem.shortcutDetails.targetMimeType || rawItem.mimeType) : rawItem.mimeType;
@@ -1556,12 +1656,12 @@
                   queue.push({ id: entry.id, prefix: relPath, folderName: entry.name, depth: current.depth + 1 });
                 }
               } else {
-                fileCount++;
-                if (maxFiles > 0 && fileCount >= maxFiles) break;
+                if (matchesDriveFilters(entry)) matchedFileCount++;
+                if ((maxFiles > 0 && matchedFileCount >= maxFiles) || rawScannedCount >= HARD_RAW_CAP) break;
               }
             }
             pageToken = data.nextPageToken || '';
-          } while (pageToken && (maxFiles === 0 || fileCount < maxFiles));
+          } while (pageToken && (maxFiles === 0 || matchedFileCount < maxFiles) && rawScannedCount < HARD_RAW_CAP);
         }
 
         collected.sort((a, b) => {
@@ -1572,7 +1672,9 @@
 
         driveState.scannedEntries = collected;
         applyDriveFilters(false);
-        showToast(`Đã quét ${collected.filter(x => x.kind !== 'dir').length} file từ Google Drive!`);
+        const rawFileCount = collected.filter(x => x.kind !== 'dir').length;
+        const matchedCount = driveState.filteredEntries.filter(x => x.kind !== 'dir').length;
+        showToast(`Đã quét ${rawFileCount} file từ Drive (${matchedCount} file khớp bộ lọc)!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi quét Google Drive: ' + err.message, true);
@@ -1663,12 +1765,17 @@
     document.getElementById('btnDriveSignIn').addEventListener('click', async () => {
       saveDriveUiToState();
       try {
-        await requestDriveAccessToken(driveState.accessToken ? 'select_account' : 'consent');
+        await requestDriveAccessToken('consent');
         const about = await driveFetchJson('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)');
         driveState.userEmail = about?.user?.emailAddress || about?.user?.displayName || '';
         writeDriveCfg('userEmail', driveState.userEmail);
         updateDriveAuthBadge();
-        showToast('Đã kết nối Google Drive thành công!');
+        const needsDriveRead = driveState.scope.includes('drive.readonly') && driveState.grantedScope && !driveState.grantedScope.includes('drive.readonly') && !driveState.grantedScope.endsWith('/auth/drive');
+        if (needsDriveRead) {
+          showToast('Cảnh báo: Tài khoản chưa tích cấp quyền đọc toàn bộ Drive (drive.readonly); hãy đăng nhập lại và tích chọn quyền Drive.', true);
+        } else {
+          showToast('Đã kết nối Google Drive thành công!');
+        }
       } catch (err) {
         updateDriveAuthBadge('Đăng nhập Drive lỗi', 'err');
         showToast('Lỗi đăng nhập Drive: ' + err.message, true);
@@ -1680,9 +1787,11 @@
       driveState.accessToken = '';
       driveState.tokenExpiry = 0;
       driveState.userEmail = '';
+      driveState.grantedScope = '';
       writeDriveCfg('accessToken', '');
       writeDriveCfg('tokenExpiry', '');
       writeDriveCfg('userEmail', '');
+      writeDriveCfg('grantedScope', '');
       const tokenEl = document.getElementById('driveManualToken');
       if (tokenEl) tokenEl.value = '';
       if (oldToken && window.google?.accounts?.oauth2?.revoke) {
