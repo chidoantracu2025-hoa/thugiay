@@ -1249,7 +1249,7 @@
     async function uploadSinglePdfToDriveApi(folderId, part, fileName, inheritsSharing) {
       const pdfBlob = dataUriToPdfBlob(part);
       const metadata = { name: fileName, parents: [folderId], mimeType: 'application/pdf' };
-      const boundary = '-------TraCuDriveBoundary314159265';
+      const boundary = '-------CTYHamGiangDriveBoundary314159265';
       const delimiter = `\r\n--${boundary}\r\n`;
       const closeDelim = `\r\n--${boundary}--`;
       const metadataPart = `${delimiter}Content-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}`;
