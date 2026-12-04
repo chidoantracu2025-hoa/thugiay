@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "receivedAt": "2026-12-04T06:39:51.366Z",
+  "capturedAt": "2026-12-04T06:39:50.169Z",
+  "page": "HamGiang",
+  "eventId": "947be820-d8f8-47f8-b790-e374d4cc1911",
+  "result": "success",
+  "errorCode": "",
+  "update": true,
+  "documentPages": 3,
+  "cccdPages": 0,
+  "pdfBytesSent": 579123,
+  "exportMs": 183.8999999910593,
+  "requestMs": 12145.20000000298,
+  "totalMs": 12331.29999999702,
+  "outputDpi": 400,
+  "serverTiming": {
+    "validationMs": 1558,
+    "driveMs": 6543,
+    "sheetMs": 572,
+    "totalMs": 8673
+  },
+  "network": {
+    "effectiveType": "4g",
+    "downlinkMbps": 10,
+    "rttMs": 150
+  },
+  "device": {
+    "memoryGb": 8,
+    "logicalCores": 4
+  }
+}
