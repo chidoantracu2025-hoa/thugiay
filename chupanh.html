@@ -45,6 +45,7 @@
       padding: 7px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .btn-sm:active { opacity: 0.75; }
+    .btn-sm:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Mode Switcher Bar */
     .mode-bar {
@@ -108,12 +109,12 @@
       position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.12s; z-index: 7;
     }
     .toast {
-      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(220, 38, 38, 0.95); color: #fff; padding: 6px 14px;
-      border-radius: 8px; font-size: 12px; font-weight: 600; display: none; z-index: 60;
-      max-width: 90%; text-align: center;
+      position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%);
+      background: rgba(220, 38, 38, 0.96); color: #fff; padding: 8px 14px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; display: none; z-index: 100;
+      max-width: 90%; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
-    .toast.info { background: rgba(22, 163, 74, 0.95); }
+    .toast.info { background: rgba(22, 163, 74, 0.96); }
 
     /* Thumbnails Strip */
     .thumbs-bar {
@@ -744,7 +745,7 @@
     });
 
     /*****************************************************************
-     * 5. GOOGLE DRIVE API v3 MULTIPART UPLOAD (ĐÃ VÁ LỖI FAILED TO FETCH)
+     * 5. GOOGLE DRIVE API v3 MULTIPART UPLOAD
      *****************************************************************/
     function loadGoogleScriptAndInit() {
       if (!state.clientId) return;
@@ -788,30 +789,21 @@
     }, 60000);
 
     async function uploadSingleFileToDrive(item) {
-      const cleanToken = (state.accessToken || '').replace(/[
-\s]+/g, '');
+      const cleanToken = (state.accessToken || '').replace(/[\r\n\s]+/g, '');
       const metadata = { name: item.filename, parents: [item.folderId], mimeType: 'image/jpeg' };
       const boundary = '-------314159265358979323846';
-      const delimiter = '
---' + boundary + '
-';
-      const closeDelim = '
---' + boundary + '--';
+      const delimiter = '\r\n--' + boundary + '\r\n';
+      const closeDelim = '\r\n--' + boundary + '--';
 
       const metadataPart =
         delimiter +
-        'Content-Type: application/json; charset=UTF-8
-
-' +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
         JSON.stringify(metadata);
 
       const mediaHeader =
         delimiter +
-        'Content-Type: image/jpeg
+        'Content-Type: image/jpeg\r\n\r\n';
 
-';
-
-      // Đọc Blob thành ArrayBuffer để tương thích tuyệt đối với Safari iOS & Android WebView
       const fileBuffer = await item.blob.arrayBuffer();
 
       const multipartBody = new Blob([metadataPart, mediaHeader, fileBuffer, closeDelim], {
@@ -859,7 +851,7 @@
     setInterval(processUploadQueue, 5000);
 
     /*****************************************************************
-     * 6. TRÌNH TẠO FILE ZIP OFFLINE (KHÔNG CẦN THƯ VIỆN NGOÀI - CHẠY MƯỢT SAFARI iOS)
+     * 6. TRÌNH TẠO FILE ZIP OFFLINE (TƯƠNG THÍCH SAFARI iOS & ANDROID)
      *****************************************************************/
     const crc32Table = (() => {
       const table = new Uint32Array(256);
@@ -898,24 +890,22 @@
         const crc = computeCrc32(dataBytes);
         const size = dataBytes.length;
 
-        // Local file header (30 bytes)
         const localHeader = new ArrayBuffer(30);
         const lv = new DataView(localHeader);
-        lv.setUint32(0, 0x04034b50, true); // signature
-        lv.setUint16(4, 20, true);         // version needed
-        lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
-        lv.setUint16(8, 0, true);          // compression method: STORE (0 - ảnh JPG đã nén sẵn)
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
         lv.setUint16(10, dosTime, true);
         lv.setUint16(12, dosDate, true);
         lv.setUint32(14, crc, true);
-        lv.setUint32(18, size, true);      // compressed size
-        lv.setUint32(22, size, true);      // uncompressed size
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
         lv.setUint16(26, nameBytes.length, true);
-        lv.setUint16(28, 0, true);         // extra field length
+        lv.setUint16(28, 0, true);
 
         parts.push(localHeader, nameBytes, dataBytes);
 
-        // Central directory header (46 bytes)
         const cdHeader = new ArrayBuffer(46);
         const cv = new DataView(cdHeader);
         cv.setUint32(0, 0x02014b50, true);
@@ -934,7 +924,7 @@
         cv.setUint16(34, 0, true);
         cv.setUint16(36, 0, true);
         cv.setUint32(38, 0, true);
-        cv.setUint32(42, offset, true);    // relative offset of local header
+        cv.setUint32(42, offset, true);
 
         centralDir.push(cdHeader, nameBytes);
         offset += 30 + nameBytes.length + size;
@@ -947,7 +937,6 @@
         cdSize += seg.byteLength;
       }
 
-      // End of central directory record (22 bytes)
       const eocd = new ArrayBuffer(22);
       const ev = new DataView(eocd);
       ev.setUint32(0, 0x06054b50, true);
