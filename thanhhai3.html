@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VET & FEED ERP v2.58 Pro - Thú Y & Thức Ăn Chăn Nuôi</title>
+  <title>VET & FEED ERP v2.60 Pro - Thú Y & Thức Ăn Chăn Nuôi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -421,7 +421,7 @@
       <div class="min-w-0">
         <div class="flex items-center space-x-1.5">
           <h1 class="font-bold text-xs lg:text-sm tracking-tight truncate">VET & FEED ERP</h1>
-          <span class="inline-block px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/25 text-blue-200 border border-blue-400/40 rounded-full shrink-0">v2.58</span>
+          <span class="inline-block px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/25 text-blue-200 border border-blue-400/40 rounded-full shrink-0">v2.60</span>
         </div>
         <p class="hidden md:block text-[11px] text-slate-400 truncate">Thức ăn chăn nuôi • Thuốc thú y • Lô FEFO • Công nợ & Sổ quỹ</p>
       </div>
@@ -504,7 +504,7 @@
       <div class="lg:hidden h-14 px-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center space-x-2">
           <span class="text-lg">⚡</span>
-          <span class="font-bold text-sm">DANH MỤC QUẢN LÝ <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-500/30 text-blue-200 border border-blue-400/40 rounded-full">v2.58</span></span>
+          <span class="font-bold text-sm">DANH MỤC QUẢN LÝ <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-500/30 text-blue-200 border border-blue-400/40 rounded-full">v2.60</span></span>
         </div>
         <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
@@ -1331,25 +1331,27 @@
       <!-- =================================================================
            TAB 7: CẨM NANG THÚ Y (KHÁNG SINH, LỊCH VACCIN, CHẨN ĐOÁN)
            ================================================================= -->
-      <section id="tab-vet" class="tab-pane hidden flex-1 flex flex-col overflow-hidden">
-        <div class="bg-white border-b border-slate-200 px-2 lg:px-4 flex items-center justify-between h-11 shrink-0 gap-2 mobile-scroll-tabs">
-          <div class="flex space-x-1 h-full">
-            <button onclick="switchVetSubTab('ANTIBIOTICS')" id="vetSub-ANTIBIOTICS" class="subtab-btn active px-3 h-full text-xs">💊 Kháng Sinh (KHANGSINH)</button>
-            <button onclick="switchVetSubTab('VACCINES')" id="vetSub-VACCINES" class="subtab-btn px-3 h-full text-xs text-slate-600">💉 Lịch Vaccin (LICHVACCIN)</button>
-            <button onclick="switchVetSubTab('DIAGNOSIS')" id="vetSub-DIAGNOSIS" class="subtab-btn px-3 h-full text-xs text-slate-600">🔬 Chẩn Đoán (CHUANDOAN)</button>
-            <button onclick="switchVetSubTab('DOCS')" id="vetSub-DOCS" class="subtab-btn px-3 h-full text-xs text-slate-600">📚 Tài Liệu Bệnh Học (TAILIEU)</button>
+      <section id="tab-vet" class="tab-pane hidden flex-1 flex flex-col overflow-hidden min-w-0 max-w-full">
+        <div class="bg-white border-b border-slate-200 px-2 lg:px-3 py-1.5 flex flex-wrap items-center justify-between gap-1.5 shrink-0 min-w-0">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0 max-w-full">
+            <button onclick="switchVetSubTab('ANTIBIOTICS')" id="vetSub-ANTIBIOTICS" class="subtab-btn active px-2.5 py-1.5 rounded-lg text-[11px] whitespace-nowrap shrink-0">💊 Kháng Sinh</button>
+            <button onclick="switchVetSubTab('VACCINES')" id="vetSub-VACCINES" class="subtab-btn px-2.5 py-1.5 rounded-lg text-[11px] text-slate-600 whitespace-nowrap shrink-0">💉 Lịch Vaccin</button>
+            <button onclick="switchVetSubTab('DIAGNOSIS')" id="vetSub-DIAGNOSIS" class="subtab-btn px-2.5 py-1.5 rounded-lg text-[11px] text-slate-600 whitespace-nowrap shrink-0">🔬 Chẩn Đoán</button>
+            <button onclick="switchVetSubTab('DOCS')" id="vetSub-DOCS" class="subtab-btn px-2.5 py-1.5 rounded-lg text-[11px] text-slate-600 whitespace-nowrap shrink-0">📚 Bệnh Học</button>
+            <button onclick="switchVetSubTab('COMBINATIONS')" id="vetSub-COMBINATIONS" class="subtab-btn px-2.5 py-1.5 rounded-lg text-[11px] text-slate-600 whitespace-nowrap shrink-0">⚖️ Phối Hợp &amp; Tương Kỵ AI</button>
           </div>
-          <div class="flex items-center gap-2">
-            <input id="vetSearchInput" type="text" oninput="renderVetKnowledge()" placeholder="Tìm không dấu: 'amox', 'tiamulin', 'tieu chay', 'ga', 'ecoli'..."
-              class="w-64 px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
-            <button onclick="openVaccineSchedulePrintTemplate()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shrink-0">
-              🖨️ In Mẫu Lịch Vaccin
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <input id="vetSearchInput" type="text" oninput="renderVetKnowledge()" placeholder="Tìm: 'amox', 'tiamulin', 'tieu chay'..."
+              class="w-40 sm:w-48 xl:w-56 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-[11px] min-w-0">
+            <button onclick="openVaccineSchedulePrintTemplate()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-[11px] whitespace-nowrap shrink-0">
+              🖨️ In Vaccin
             </button>
-            <button onclick="openVetModal()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shrink-0">
+            <button onclick="openVetModal()" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-[11px] whitespace-nowrap shrink-0">
               + Thêm Dữ Liệu Thú Y
             </button>
           </div>
         </div>
+        <div id="vetMissingAntibioticsBanner" class="hidden mx-4 mt-3 p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-indigo-50 border border-amber-300 text-xs space-y-2 shrink-0"></div>
         <div id="vetContentBox" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 md:grid-cols-2 gap-3 content-start"></div>
       </section>
 
@@ -2688,7 +2690,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl text-xs max-h-[90dvh] flex flex-col my-auto">
       <div class="flex justify-between items-center border-b border-slate-200 pb-2.5 shrink-0">
-        <h3 class="font-bold text-sm text-slate-800">⚙️ Cấu Hình Đồng Bộ 2 Chiều Google Sheets (Code.gs v2.58)</h3>
+        <h3 class="font-bold text-sm text-slate-800">⚙️ Cấu Hình Đồng Bộ 2 Chiều Google Sheets (Code.gs v2.60)</h3>
         <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-base">✕</button>
       </div>
 
@@ -4128,7 +4130,7 @@
 
     function switchVetSubTab(sub) {
       currentVetSubTab = sub;
-      ["ANTIBIOTICS", "VACCINES", "DIAGNOSIS", "DOCS"].forEach(s => {
+      ["ANTIBIOTICS", "VACCINES", "DIAGNOSIS", "DOCS", "COMBINATIONS"].forEach(s => {
         document.getElementById("vetSub-" + s).classList.toggle("active", s === sub);
       });
       renderVetKnowledge();
@@ -5605,7 +5607,12 @@
       );
       closeModal("productModal");
       refreshAllViews();
-      showToast("Đã lưu đầy đủ 18 trường cho sản phẩm " + tenSP);
+      const _newlyMissing = scanMissingAntibioticsFromStoreData();
+      if (_newlyMissing.length > 0) {
+        showToast(`Đã lưu SP ${tenSP} • 🤖 AI phát hiện ${_newlyMissing.length} kháng sinh chưa có trong Cẩm nang!`);
+      } else {
+        showToast("Đã lưu đầy đủ 18 trường cho sản phẩm " + tenSP);
+      }
       triggerPostTransactionAiAudit(`Cập nhật SP ${maSP}`);
     }
 
@@ -7016,8 +7023,499 @@
       document.getElementById("repEndingStockVal").textContent = formatVND(totalEndStockVal);
     }
 
+    // =========================================================================
+    // AI AGENT DƯỢC LÝ THÚ Y v2.59: TỰ PHÁT HIỆN KHÁNG SINH THIẾU & KHO TRI THỨC PHỐI HỢP THUỐC
+    // =========================================================================
+    const VET_ANTIBIOTIC_DICTIONARY = [
+      { key: "amoxicillin", name: "Amoxicillin", aliases: ["amox", "amoxicillin", "amoxicilin"], nhom: "Beta-lactam (Penicillin)", coChe: "Ức chế tổng hợp vách tế bào vi khuẩn Gram (+) và Gram (-).", banThai: "t1/2 ~ 1-1.5 giờ; ngưng thuốc 7-14 ngày.", congDung: "Viêm phổi, tiêu chảy phân trắng, viêm ruột, viêm tử cung.", luuY: "Không phối hợp cùng nhóm kìm khuẩn (Tetracycline, Florfenicol).", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "colistin", name: "Colistin", aliases: ["colis", "colistin"], nhom: "Polymyxin", coChe: "Phá hủy màng tế bào chất vi khuẩn Gram âm.", banThai: "t1/2 ~ 2-3 giờ (ít hấp thu đường uống); ngưng thuốc 1-7 ngày.", congDung: "Tiêu chảy E.coli, thương hàn, sưng phù đầu heo con.", luuY: "Phối hợp hiệp đồng rất tốt với Amoxicillin.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "florfenicol", name: "Florfenicol", aliases: ["flor", "florfenicol", "flophenicol"], nhom: "Amphenicol", coChe: "Gắn tiểu đơn vị 50S ribosome, ức chế tổng hợp protein vi khuẩn.", banThai: "t1/2 ~ 3-4 giờ; ngưng thuốc thịt 14-28 ngày.", congDung: "Đặc trị viêm phổi dính sườn (APP), tụ huyết trùng, thương hàn, CRD.", luuY: "Không dùng chung với nhóm Penicillin/Cephalosporin; thận trọng trên nái mang thai.", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "doxycycline", name: "Doxycycline", aliases: ["doxy", "doxycycline", "doxycilin"], nhom: "Tetracycline thế hệ 2", coChe: "Gắn tiểu đơn vị 30S ribosome, ức chế tổng hợp protein.", banThai: "t1/2 ~ 10-12 giờ; ngưng thuốc thịt 7-14 ngày.", congDung: "Trị suyễn heo (Mycoplasma), CRD gà vịt, viêm phổi, tụ huyết trùng.", luuY: "Tránh pha chung nước giàu Canxi/Sắt; hạn chế dùng cho nái mang thai.", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "tylosin", name: "Tylosin", aliases: ["tylo", "tylosin"], nhom: "Macrolide", coChe: "Ức chế tổng hợp protein tại tiểu đơn vị 50S ribosome.", banThai: "t1/2 ~ 2-4 giờ; ngưng thuốc thịt 5-14 ngày.", congDung: "Đặc trị viêm phổi địa phương (Mycoplasma), CRD gia cầm, hồng lỵ.", luuY: "Không phối hợp với Lincosamide hoặc Amphenicol.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "tilmicosin", name: "Tilmicosin", aliases: ["tilmi", "tilmicosin"], nhom: "Macrolide bán tổng hợp", coChe: "Tập trung nồng độ cao trong đại thực bào phế nang, ức chế 50S ribosome.", banThai: "t1/2 kéo dài ~ 24-48 giờ; ngưng thuốc thịt 14-28 ngày.", congDung: "Đặc trị hô hấp phức hợp trên heo, viêm phổi dính sườn, CRD nặng.", luuY: "TUYỆT ĐỐI KHÔNG tiêm tĩnh mạch (gây độc tim cấp); tuân thủ đúng liều.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "enrofloxacin", name: "Enrofloxacin", aliases: ["enro", "enrofloxacin"], nhom: "Fluoroquinolone", coChe: "Ức chế enzyme DNA gyrase, diệt khuẩn phổ rộng.", banThai: "t1/2 ~ 4-6 giờ; ngưng thuốc thịt 7-14 ngày.", congDung: "Trị tiêu chảy E.coli, thương hàn, viêm ruột hoại tử, viêm vú viêm tử cung.", luuY: "Không dùng quá liều cho gia súc non đang phát triển sụn khớp.", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "marbofloxacin", name: "Marbofloxacin", aliases: ["marbo", "marbofloxacin"], nhom: "Fluoroquinolone thú y", coChe: "Ức chế DNA gyrase và topoisomerase IV.", banThai: "t1/2 ~ 8-12 giờ; ngưng thuốc thịt 4-9 ngày.", congDung: "Đặc trị viêm phổi cấp, hội chứng MMA trên heo nái, nhiễm trùng huyết.", luuY: "An toàn hơn trên nái nuôi con; tuân thủ thời gian ngưng thuốc.", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "oxytetracycline", name: "Oxytetracycline", aliases: ["oxytetra", "oxytetracycline", "tetracycline"], nhom: "Tetracycline", coChe: "Ức chế gắn aminoacyl-tRNA vào ribosome 30S.", banThai: "t1/2 ~ 6-9 giờ (dạng LA kéo dài 48-72 giờ); ngưng thuốc 14-28 ngày.", congDung: "Trị tụ huyết trùng, lepto, viêm khớp, viêm tử cung, nhiễm trùng kế phát.", luuY: "Không dùng cho nái mang thai (ảnh hưởng xương/răng thai).", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "gentamicin", name: "Gentamicin", aliases: ["genta", "gentamicin", "gentamycin"], nhom: "Aminoglycoside", coChe: "Gắn không thuận nghịch vào tiểu đơn vị 30S ribosome.", banThai: "t1/2 ~ 2-3 giờ; ngưng thuốc thịt 14-40 ngày (tồn dư thận).", congDung: "Tiêu chảy phân trắng, viêm ruột, nhiễm trùng Gram âm nặng.", luuY: "Độc với thận và thính giác nếu dùng kéo dài hoặc thú mất nước nặng.", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "spectinomycin", name: "Spectinomycin", aliases: ["spectino", "spectinomycin"], nhom: "Aminocyclitol", coChe: "Ức chế tổng hợp protein tại tiểu đơn vị 30S.", banThai: "t1/2 ~ 1-2 giờ; ngưng thuốc thịt 5-14 ngày.", congDung: "Thường phối hợp Lincomycin trị tiêu chảy phân trắng, hồng lỵ, viêm khớp, CRD.", luuY: "Hấp thu kém qua đường uống, hiệu quả cao tại đường tiêu hóa.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "lincomycin", name: "Lincomycin", aliases: ["linco", "lincomycin"], nhom: "Lincosamide", coChe: "Gắn tiểu đơn vị 50S ribosome, ức chế kéo dài chuỗi peptide.", banThai: "t1/2 ~ 3-4 giờ; ngưng thuốc thịt 3-7 ngày.", congDung: "Trị viêm khớp, đóng dấu son, hồng lỵ, suyễn heo (hay phối hợp Spectinomycin).", luuY: "Không dùng cho thỏ, ngựa hoặc thú nhai lại trưởng thành (gây loạn khuẩn ruột nặng).", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "tiamulin", name: "Tiamulin", aliases: ["tiamulin"], nhom: "Pleuromutilin", coChe: "Ức chế tổng hợp protein tại ribosome 70S.", banThai: "t1/2 ~ 2-4 giờ; ngưng thuốc thịt 7-14 ngày.", congDung: "Đặc trị suyễn heo, viêm phổi dính sườn, hồng lỵ, viêm hồi tràng.", luuY: "TUYỆT ĐỐI CẤM dùng chung Ionophore (Monensin, Salinomycin) vì gây ngộ độc chết vật nuôi.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "ceftiofur", name: "Ceftiofur", aliases: ["ceftiofur", "cefti"], nhom: "Cephalosporin thế hệ 3", coChe: "Phá vỡ vách tế bào vi khuẩn, bền với beta-lactamase.", banThai: "t1/2 ~ 10-15 giờ; ngưng thuốc thịt 3-4 ngày.", congDung: "Viêm màng phổi, tụ huyết trùng, liên cầu khuẩn, viêm móng khớp, MMA.", luuY: "Thời gian ngưng thuốc ngắn, an toàn cho nái mang thai và nuôi con.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "tulathromycin", name: "Tulathromycin", aliases: ["tulathromycin", "tulathro"], nhom: "Triamilide (Macrolide)", coChe: "Ức chế tổng hợp protein vi khuẩn, tích lũy cực cao tại mô phổi.", banThai: "t1/2 ~ 60-90 giờ (tác dụng kéo dài 7-14 ngày); ngưng thuốc 18-33 ngày.", congDung: "Đặc trị hô hấp phức hợp cấp tính trên heo và trâu bò.", luuY: "Chỉ tiêm 1 liều duy nhất, tuân thủ nghiêm thời gian ngưng thuốc trước xuất bán.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "sulfamethoxazole", name: "Sulfamethoxazole + Trimethoprim", aliases: ["sulfa", "sulfamethoxazole", "trimethoprim", "cotrim"], nhom: "Sulfonamide + Diaminopyrimidine", coChe: "Phong bế kép quá trình tổng hợp acid folic của vi khuẩn và cầu trùng.", banThai: "t1/2 ~ 6-10 giờ; ngưng thuốc thịt 10-15 ngày.", congDung: "Trị cầu trùng, tiêu chảy E.coli, thương hàn, ký sinh trùng đường máu.", luuY: "Cho uống đủ nước để tránh kết tinh sỏi thận; hạn chế trên nái mang thai kỳ đầu.", naiMT: 0, naiNC: 1, thit: 1 },
+      { key: "ampicillin", name: "Ampicillin", aliases: ["ampicillin", "ampi"], nhom: "Beta-lactam (Aminopenicillin)", coChe: "Ức chế tổng hợp thành tế bào vi khuẩn.", banThai: "t1/2 ~ 1-1.5 giờ; ngưng thuốc thịt 6-14 ngày.", congDung: "Viêm ruột, tiêu chảy, viêm phổi, nhiễm trùng đường tiết niệu và tử cung.", luuY: "An toàn cho thú mang thai; không phối hợp với nhóm Tetracycline.", naiMT: 1, naiNC: 1, thit: 1 },
+      { key: "neomycin", name: "Neomycin", aliases: ["neomycin", "neo "], nhom: "Aminoglycoside", coChe: "Gắn tiểu đơn vị 30S ribosome, diệt vi khuẩn Gram âm đường ruột.", banThai: "Ít hấp thu qua ruột; ngưng thuốc thịt 7-20 ngày.", congDung: "Đặc trị tiêu chảy phân trắng, viêm ruột hoại tử do E.coli và Salmonella.", luuY: "Không tiêm tĩnh mạch/tiêm bắp liều cao vì độc thận.", naiMT: 1, naiNC: 1, thit: 1 }
+    ];
+
+    const DEFAULT_VET_DRUG_INTERACTIONS = [
+      {
+        MaPH: "PH01",
+        LoaiQuanHe: "HIEP_DONG",
+        ThuocA: "Amoxicillin",
+        ThuocB: "Colistin",
+        BenhLyApDung: "Tiêu chảy phân trắng, viêm ruột hoại tử, viêm phổi kế phát E.coli/Salmonella trên heo & gia cầm",
+        CoCheTuongTac: "Amoxicillin phá vách tế bào giúp Colistin thấm sâu phá hủy màng vi khuẩn Gram âm; mở rộng phổ cả Gram (+) và Gram (-).",
+        KhuyenNghiLieuVaLuuY: "Phối hợp rất phổ biến qua đường uống hoặc tiêm; an toàn cho nái mang thai. Ngưng thuốc thịt 7-14 ngày.",
+        NguonHoc: "Kiến thức dược lý chuẩn",
+        DoTinCay: 98
+      },
+      {
+        MaPH: "PH02",
+        LoaiQuanHe: "HIEP_DONG",
+        ThuocA: "Florfenicol",
+        ThuocB: "Doxycycline",
+        BenhLyApDung: "Viêm phổi dính sườn (APP), suyễn heo (Mycoplasma), tụ huyết trùng, CRD & ORT trên gà vịt",
+        CoCheTuongTac: "Cả hai đều tác động lên ribosome (50S và 30S), hiệp đồng mạnh trên nhóm vi khuẩn hô hấp phức hợp và Mycoplasma.",
+        KhuyenNghiLieuVaLuuY: "Hiệu quả cao trong điều trị hô hấp nặng; tránh dùng cho nái mang thai và lưu ý ngưng thuốc 14-28 ngày.",
+        NguonHoc: "Kiến thức dược lý chuẩn",
+        DoTinCay: 96
+      },
+      {
+        MaPH: "PH03",
+        LoaiQuanHe: "HIEP_DONG",
+        ThuocA: "Lincomycin",
+        ThuocB: "Spectinomycin",
+        BenhLyApDung: "Tiêu chảy phân trắng, hồng lỵ, viêm khớp, suyễn heo, CRD gia cầm",
+        CoCheTuongTac: "Lincomycin đặc trị vi khuẩn yếm khí, Gram (+), Mycoplasma kết hợp Spectinomycin diệt Gram (-) đường ruột và hô hấp.",
+        KhuyenNghiLieuVaLuuY: "Tỷ lệ phối hợp kinh điển 1:2; không dùng cho thỏ và ngựa.",
+        NguonHoc: "Kiến thức dược lý chuẩn",
+        DoTinCay: 97
+      },
+      {
+        MaPH: "PH04",
+        LoaiQuanHe: "HIEP_DONG",
+        ThuocA: "Sulfamethoxazole",
+        ThuocB: "Trimethoprim",
+        BenhLyApDung: "Cầu trùng ruột non/manh tràng, tiêu chảy E.coli, thương hàn, ký sinh trùng đường máu",
+        CoCheTuongTac: "Ức chế liên tiếp 2 bước tổng hợp acid folic vi khuẩn (tỷ lệ 5:1), biến tác dụng kìm khuẩn thành diệt khuẩn mạnh.",
+        KhuyenNghiLieuVaLuuY: "Cung cấp đủ nước uống sạch trong suốt liệu trình để tránh kết tinh ống thận.",
+        NguonHoc: "Kiến thức dược lý chuẩn",
+        DoTinCay: 98
+      },
+      {
+        MaPH: "PH05",
+        LoaiQuanHe: "CANH_BAO_KY",
+        ThuocA: "Tiamulin",
+        ThuocB: "Ionophore (Monensin, Salinomycin, Narasin)",
+        BenhLyApDung: "Cảnh báo ngộ độc cấp tính khi trộn cám hoặc dùng chung thuốc trị cầu trùng",
+        CoCheTuongTac: "Tiamulin ức chế enzyme cytochrome P450 làm tích tụ độc tính nhóm Ionophore trong cơ tim và gan.",
+        KhuyenNghiLieuVaLuuY: "TUYỆT ĐỐI CẤM dùng chung trước, trong và sau ít nhất 7 ngày dùng Tiamulin; có thể gây liệt cơ, chết hàng loạt.",
+        NguonHoc: "Cảnh báo an toàn dược lý",
+        DoTinCay: 100
+      },
+      {
+        MaPH: "PH06",
+        LoaiQuanHe: "CANH_BAO_KY",
+        ThuocA: "Beta-lactam (Amoxicillin, Ampicillin, Ceftiofur)",
+        ThuocB: "Tetracycline / Florfenicol",
+        BenhLyApDung: "Tránh đối kháng dược lực khi điều trị nhiễm trùng cấp tính",
+        CoCheTuongTac: "Nhóm kìm khuẩn (Tetracycline, Florfenicol) làm ngừng phân chia vi khuẩn, khiến nhóm diệt khuẩn (Beta-lactam) mất tác dụng phá vách tế bào.",
+        KhuyenNghiLieuVaLuuY: "Không pha chung hoặc tiêm đồng thời trong cùng một phác đồ tấn công.",
+        NguonHoc: "Cảnh báo an toàn dược lý",
+        DoTinCay: 95
+      },
+      {
+        MaPH: "PH07",
+        LoaiQuanHe: "CANH_BAO_KY",
+        ThuocA: "Doxycycline / Oxytetracycline / Enrofloxacin",
+        ThuocB: "Khoáng đa lượng (Canxi, Sắt, Magie, Nhôm)",
+        BenhLyApDung: "Giảm hấp thu thuốc khi pha chung với điện giải chứa khoáng hoặc sữa",
+        CoCheTuongTac: "Tạo phức hợp chelat không tan trong đường tiêu hóa, làm giảm 50-80% sinh khả dụng của kháng sinh.",
+        KhuyenNghiLieuVaLuuY: "Pha tách riêng cữ uống cách nhau ít nhất 2-3 giờ.",
+        NguonHoc: "Cảnh báo an toàn dược lý",
+        DoTinCay: 94
+      }
+    ];
+
+    function ensureVetInteractionsKnowledge() {
+      if (!Array.isArray(DB.AI_DUOC_LY_PHOI_HOP) || DB.AI_DUOC_LY_PHOI_HOP.length === 0) {
+        DB.AI_DUOC_LY_PHOI_HOP = JSON.parse(JSON.stringify(DEFAULT_VET_DRUG_INTERACTIONS));
+      }
+      return DB.AI_DUOC_LY_PHOI_HOP;
+    }
+
+    function escapeRegExpSafe(str) {
+      return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function scanMissingAntibioticsFromStoreData() {
+      const existingNames = (DB.KHANGSINH || []).map(k => normalizeVN(k.TenKS || ""));
+      const dismissedSet = new Set(
+        (DB.AI_HOC_KINH_NGHIEM || [])
+          .filter(x => x.LoaiMau === "DISMISS_MISSING_KS")
+          .map(x => normalizeVN(x.DieuKienKhop))
+      );
+
+      const detectedMap = new Map();
+
+      const inspectTextSource = (rawText, sourceLabel) => {
+        const norm = " " + normalizeVN(rawText) + " ";
+        if (!norm.trim()) return;
+        VET_ANTIBIOTIC_DICTIONARY.forEach(entry => {
+          const alreadyExists = existingNames.some(ex =>
+            ex && (ex.includes(normalizeVN(entry.name)) || entry.aliases.some(al => ex.includes(normalizeVN(al))))
+          );
+          if (alreadyExists || dismissedSet.has(normalizeVN(entry.name))) return;
+
+          const matched = entry.aliases.some(al => {
+            const token = normalizeVN(al).trim();
+            if (!token) return false;
+            const rx = new RegExp("(^|[^a-z0-9])" + escapeRegExpSafe(token) + "([^a-z0-9]|$)");
+            return rx.test(norm);
+          });
+
+          if (matched) {
+            if (!detectedMap.has(entry.key)) {
+              detectedMap.set(entry.key, {
+                entry: entry,
+                sources: new Set(),
+                hitCount: 0
+              });
+            }
+            const bucket = detectedMap.get(entry.key);
+            bucket.sources.add(sourceLabel);
+            bucket.hitCount += 1;
+          }
+        });
+      };
+
+      (DB.SANPHAM || []).forEach(sp => {
+        const combo = `${sp.TenSP || ""} ${sp.ThanhPhan || ""} ${sp.HuongDanSuDung || ""}`;
+        inspectTextSource(combo, `SP [${sp.MaSP}] ${sp.TenSP || ""}`);
+      });
+
+      (DB.GIAODICH_CHITIET || []).forEach(ct => {
+        inspectTextSource(ct.TenSP || "", `Đơn ${ct.MaGD || ""}`);
+      });
+      (DB.GIAODICH || []).forEach(gd => {
+        if (gd.GhiChu) inspectTextSource(gd.GhiChu, `Ghi chú ${gd.MaGD || ""}`);
+      });
+
+      return [...detectedMap.values()].sort((a, b) => b.hitCount - a.hitCount);
+    }
+
+    function learnDrugPairsFromInvoices() {
+      const knowledge = ensureVetInteractionsKnowledge();
+      const txDetailsByOrder = new Map();
+      (DB.GIAODICH_CHITIET || []).forEach(ct => {
+        const maGD = String(ct.MaGD || "").trim();
+        if (!maGD) return;
+        if (!txDetailsByOrder.has(maGD)) txDetailsByOrder.set(maGD, []);
+        txDetailsByOrder.get(maGD).push(ct);
+      });
+
+      let learnedCount = 0;
+      txDetailsByOrder.forEach((items, maGD) => {
+        if (items.length < 2) return;
+        const foundAntibiotics = new Set();
+        items.forEach(ct => {
+          const sp = (DB.SANPHAM || []).find(s => String(s.MaSP) === String(ct.MaSP)) || {};
+          const text = " " + normalizeVN(`${ct.TenSP || ""} ${sp.TenSP || ""} ${sp.ThanhPhan || ""}`) + " ";
+          VET_ANTIBIOTIC_DICTIONARY.forEach(entry => {
+            const hit = entry.aliases.some(al => {
+              const tok = normalizeVN(al).trim();
+              if (!tok) return false;
+              const rx = new RegExp("(^|[^a-z0-9])" + escapeRegExpSafe(tok) + "([^a-z0-9]|$)");
+              return rx.test(text);
+            });
+            if (hit) foundAntibiotics.add(entry.name);
+          });
+        });
+
+        const abList = [...foundAntibiotics];
+        if (abList.length >= 2) {
+          const gd = (DB.GIAODICH || []).find(g => String(g.MaGD) === maGD) || {};
+          for (let i = 0; i < abList.length; i++) {
+            for (let j = i + 1; j < abList.length; j++) {
+              const a = abList[i];
+              const b = abList[j];
+              const exists = knowledge.some(k =>
+                (normalizeVN(k.ThuocA) === normalizeVN(a) && normalizeVN(k.ThuocB) === normalizeVN(b)) ||
+                (normalizeVN(k.ThuocA) === normalizeVN(b) && normalizeVN(k.ThuocB) === normalizeVN(a))
+              );
+              if (!exists) {
+                const newRec = {
+                  MaPH: "PH_AI_" + Date.now().toString().slice(-5) + "_" + learnedCount,
+                  LoaiQuanHe: "HIEP_DONG",
+                  ThuocA: a,
+                  ThuocB: b,
+                  BenhLyApDung: gd.GhiChu ? `Phác đồ thực tế từ đơn ${maGD}: ${gd.GhiChu}` : `Phối hợp thực tế ghi nhận tại quầy (Đơn ${maGD})`,
+                  CoCheTuongTac: "AI tự học từ lịch sử bán kết hợp nhiều hoạt chất trong cùng đơn điều trị.",
+                  KhuyenNghiLieuVaLuuY: "Kiểm tra lại tương tác dược lý trước khi tư vấn lặp lại cho đàn vật nuôi khác.",
+                  NguonHoc: `Tự học từ đơn ${maGD}`,
+                  DoTinCay: 78
+                };
+                knowledge.unshift(newRec);
+                enqueueCloudAction({ action: "upsertRow", sheet: "AI_DUOC_LY_PHOI_HOP", primaryKey: "MaPH", data: newRec });
+                learnedCount++;
+              }
+            }
+          }
+        }
+      });
+
+      if (learnedCount > 0) {
+        saveLocalState();
+        renderVetKnowledge();
+        showToast(`🤖 AI đã học thêm ${learnedCount} cặp phối hợp thuốc từ lịch sử đơn hàng!`);
+      } else {
+        showToast("AI đã rà soát toàn bộ đơn hàng — chưa phát sinh cặp phối hợp hoạt chất mới.");
+      }
+    }
+
+    function getInteractionsForAntibiotic(tenKS) {
+      const norm = normalizeVN(tenKS);
+      if (!norm) return [];
+      return ensureVetInteractionsKnowledge().filter(item =>
+        normalizeVN(item.ThuocA).includes(norm) ||
+        norm.includes(normalizeVN(item.ThuocA)) ||
+        normalizeVN(item.ThuocB).includes(norm) ||
+        norm.includes(normalizeVN(item.ThuocB))
+      );
+    }
+
+    function deleteVetCombination(maPH) {
+      const list = ensureVetInteractionsKnowledge();
+      const target = list.find(x => String(x.MaPH) === String(maPH));
+      if (!target) return;
+      if (!confirm(`Xóa quy tắc phối hợp/tương kỵ "${target.ThuocA} + ${target.ThuocB}" [${target.MaPH}]?`)) return;
+
+      DB.AI_DUOC_LY_PHOI_HOP = list.filter(x => String(x.MaPH) !== String(maPH));
+      if (DB.AI_DUOC_LY_PHOI_HOP.length === 0) {
+        DB.AI_DUOC_LY_PHOI_HOP = [];
+      }
+      enqueueCloudAction({ action: "deleteRow", sheet: "AI_DUOC_LY_PHOI_HOP", primaryKey: "MaPH", id: maPH });
+      recordSystemAuditLog("XOA_PHOI_HOP_AI", "AI_DUOC_LY_PHOI_HOP", maPH,
+        `Xóa quy tắc phối hợp/tương kỵ ${target.ThuocA} + ${target.ThuocB}`
+      );
+      saveLocalState();
+      renderVetKnowledge();
+      showToast(`Đã xóa quy tắc ${target.ThuocA} + ${target.ThuocB}!`);
+    }
+
+    function clearAllVetCombinations() {
+      const list = ensureVetInteractionsKnowledge();
+      if (list.length === 0) {
+        showToast("Danh sách phối hợp & tương kỵ AI hiện đang trống!");
+        return;
+      }
+      if (!confirm(`Xóa toàn bộ ${list.length} dữ liệu phối hợp & tương kỵ AI hiện tại?`)) return;
+
+      const ids = list.map(x => x.MaPH).filter(Boolean);
+      DB.AI_DUOC_LY_PHOI_HOP = [];
+      ids.forEach(id => {
+        enqueueCloudAction({ action: "deleteRow", sheet: "AI_DUOC_LY_PHOI_HOP", primaryKey: "MaPH", id: id });
+      });
+      recordSystemAuditLog("XOA_TAT_CA_PHOI_HOP_AI", "AI_DUOC_LY_PHOI_HOP", "ALL",
+        `Xóa toàn bộ ${ids.length} quy tắc phối hợp & tương kỵ AI`
+      );
+      saveLocalState();
+      renderVetKnowledge();
+      showToast(`Đã xóa toàn bộ ${ids.length} dữ liệu phối hợp & tương kỵ AI!`);
+    }
+
+    function renderMissingAntibioticsBanner() {
+      const banner = document.getElementById("vetMissingAntibioticsBanner");
+      if (!banner) return;
+
+      if (currentVetSubTab !== "ANTIBIOTICS") {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      const missingList = scanMissingAntibioticsFromStoreData();
+      if (missingList.length === 0) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white font-extrabold text-[10px]">🤖 AI TỰ PHÁT HIỆN</span>
+            <span class="font-bold text-slate-900">Phát hiện <b>${missingList.length} kháng sinh</b> có trong Sản phẩm / Đơn hàng nhưng chưa có trong Cẩm nang KHANGSINH:</span>
+          </div>
+          <button type="button" onclick="createAllMissingAntibioticDrafts()"
+            class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-[11px] shadow-2xs transition">
+            ✨ Tạo Tất Cả (${missingList.length}) Bản Nháp Vào Cẩm Nang
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          ${missingList.map(item => {
+            const firstSrc = [...item.sources][0] || "";
+            return `
+              <div class="flex items-center gap-1.5 bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                <div>
+                  <div class="font-extrabold text-blue-700">💊 ${item.entry.name} <span class="text-[10px] font-normal text-slate-500">(${item.entry.nhom})</span></div>
+                  <div class="text-[10px] text-slate-500 truncate max-w-[230px]" title="${[...item.sources].join(", ")}">Nguồn: ${firstSrc}${item.sources.size > 1 ? ` (+${item.sources.size - 1})` : ""}</div>
+                </div>
+                <button type="button" onclick="openMissingAntibioticDraftModal('${item.entry.key}', false)"
+                  class="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-[10px] shrink-0" title="Mở bản nháp để kiểm tra và lưu">
+                  + Bản nháp
+                </button>
+                <button type="button" onclick="openMissingAntibioticDraftModal('${item.entry.key}', true)"
+                  class="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold rounded-lg text-[10px] shrink-0" title="Tạo nháp và gọi Gemini AI làm giàu dữ liệu">
+                  ✨ AI bổ sung
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function openMissingAntibioticDraftModal(dictKey, runGeminiAfterOpen = false) {
+      const found = VET_ANTIBIOTIC_DICTIONARY.find(d => d.key === dictKey);
+      if (!found) return;
+
+      currentVetSubTab = "ANTIBIOTICS";
+      openVetModal(null);
+
+      document.getElementById("vetModalTitle").textContent = `📝 Bản Nháp AI: Bổ Sung Kháng Sinh "${found.name}" (Chờ Xác Nhận)`;
+      document.getElementById("vTenKS").value = found.name;
+      document.getElementById("vNhomKS").value = found.nhom;
+      document.getElementById("vBanThai").value = found.banThai;
+      document.getElementById("vCoChe").value = found.coChe;
+      document.getElementById("vCongDung").value = found.congDung;
+      document.getElementById("vLuuY").value = "[BẢN NHÁP AI] " + found.luuY;
+      document.getElementById("vNaiMangThai").checked = Number(found.naiMT) === 1;
+      document.getElementById("vNaiNuoiCon").checked = Number(found.naiNC) === 1;
+      document.getElementById("vSuDungThit").checked = Number(found.thit) === 1;
+
+      const statusEl = document.getElementById("vGeminiStatusText");
+      if (statusEl) {
+        statusEl.innerHTML = `<span class="text-amber-700 font-bold">📝 Đã tạo bản nháp từ dữ liệu sản phẩm/đơn hàng. Hãy kiểm tra lại và bấm "💾 Lưu Dữ Liệu" để đưa vào cẩm nang chính thức.</span>`;
+      }
+
+      if (runGeminiAfterOpen) {
+        autoFillAntibioticByGemini();
+      }
+    }
+
+    function createAllMissingAntibioticDrafts() {
+      const missingList = scanMissingAntibioticsFromStoreData();
+      if (missingList.length === 0) {
+        showToast("Không còn kháng sinh nào bị thiếu trong cẩm nang!");
+        return;
+      }
+
+      DB.KHANGSINH = DB.KHANGSINH || [];
+      let nextId = DB.KHANGSINH.reduce((m, item) => Math.max(m, Number(item.MaKS) || 0), 0) + 1;
+
+      missingList.forEach(item => {
+        const d = item.entry;
+        const rec = {
+          MaKS: nextId++,
+          TenKS: d.name,
+          NhomKS: d.nhom,
+          CoCheKS: d.coChe,
+          ThoiGianBanThai: d.banThai,
+          CongDung: d.congDung,
+          LuuY: "[BẢN NHÁP AI - CẦN DUYỆT] " + d.luuY,
+          SuDungNaiMangThai: d.naiMT,
+          SuDungNaiNuoiCon: d.naiNC,
+          SuDungThit: d.thit,
+          TrangThaiDuyet: "BAN_NHAP_AI"
+        };
+        DB.KHANGSINH.unshift(rec);
+        enqueueCloudAction({ action: "upsertRow", sheet: "KHANGSINH", primaryKey: "MaKS", data: rec });
+      });
+
+      recordSystemAuditLog("AI_BO_SUNG_KHANG_SINH", "KHANGSINH", `BATCH_${missingList.length}`,
+        `AI tự tạo ${missingList.length} bản nháp kháng sinh còn thiếu: ${missingList.map(m => m.entry.name).join(", ")}`
+      );
+      saveLocalState();
+      renderVetKnowledge();
+      showToast(`✓ Đã tạo ${missingList.length} bản nháp kháng sinh vào Cẩm nang Thú y!`);
+    }
+
+    async function autoSuggestDrugCombinationByGemini() {
+      const queryTopic = document.getElementById("vComboTopicInput")?.value.trim();
+      const statusEl = document.getElementById("vComboGeminiStatus");
+      const btn = document.getElementById("btnComboGeminiSuggest");
+      if (!queryTopic) {
+        showToast("Vui lòng nhập tên bệnh, triệu chứng hoặc cặp thuốc cần AI phân tích!", true);
+        return;
+      }
+      const targetEndpoint = GEMINI_SCRIPT_URL || SCRIPT_URL;
+      if (!targetEndpoint && !GEMINI_API_KEY) {
+        if (statusEl) statusEl.innerHTML = `<span class="text-rose-600 font-bold">⚠️ Chưa cấu hình URL Apps Script hoặc Gemini API Key trong ⚙️ Kết nối API.</span>`;
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ AI đang phân tích..."; }
+      if (statusEl) statusEl.innerHTML = `<span class="text-blue-700 font-semibold">🤖 Gemini AI đang tổng hợp dược lý phối hợp & cảnh báo tương kỵ cho "${queryTopic}"...</span>`;
+
+      try {
+        let parsed = null;
+        if (targetEndpoint) {
+          const res = await fetch(targetEndpoint, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "suggestVetCombinationGemini",
+              topic: queryTopic,
+              existingAntibiotics: (DB.KHANGSINH || []).map(k => k.TenKS),
+              apiKey: GEMINI_API_KEY || ""
+            })
+          });
+          const json = await res.json();
+          if (json.status === "success" && json.data) parsed = json.data;
+        }
+
+        if (!parsed && GEMINI_API_KEY) {
+          const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(GEMINI_API_KEY);
+          const prompt = `Bạn là chuyên gia dược lý và bệnh học thú y tại Việt Nam. Hãy phân tích cách phối hợp thuốc hoặc tương tác thuốc cho chủ đề: "${queryTopic}". Trả về JSON tiếng Việt ngắn gọn, chính xác.`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.2,
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    LoaiQuanHe: { type: "STRING" },
+                    ThuocA: { type: "STRING" },
+                    ThuocB: { type: "STRING" },
+                    BenhLyApDung: { type: "STRING" },
+                    CoCheTuongTac: { type: "STRING" },
+                    KhuyenNghiLieuVaLuuY: { type: "STRING" }
+                  },
+                  required: ["LoaiQuanHe", "ThuocA", "ThuocB", "BenhLyApDung", "CoCheTuongTac", "KhuyenNghiLieuVaLuuY"]
+                }
+              }
+            })
+          });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error?.message || "Lỗi gọi Gemini API");
+          parsed = JSON.parse(json.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+        }
+
+        if (!parsed) throw new Error("Không nhận được dữ liệu phản hồi từ AI");
+
+        document.getElementById("vComboLoai").value = (parsed.LoaiQuanHe === "CANH_BAO_KY") ? "CANH_BAO_KY" : "HIEP_DONG";
+        document.getElementById("vComboThuocA").value = parsed.ThuocA || "";
+        document.getElementById("vComboThuocB").value = parsed.ThuocB || "";
+        document.getElementById("vComboBenhLy").value = parsed.BenhLyApDung || queryTopic;
+        document.getElementById("vComboCoChe").value = parsed.CoCheTuongTac || "";
+        document.getElementById("vComboLuuY").value = parsed.KhuyenNghiLieuVaLuuY || "";
+
+        if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700 font-bold">✓ AI đã điền xong gợi ý phối hợp/tương kỵ! Hãy kiểm tra và bấm "💾 Lưu Dữ Liệu".</span>`;
+        showToast("Đã nhận gợi ý phối hợp thuốc từ Gemini AI!");
+      } catch (err) {
+        if (statusEl) statusEl.innerHTML = `<span class="text-rose-600 font-bold">✕ Lỗi: ${err.message}</span>`;
+        showToast("Lỗi gọi AI: " + err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "✨ AI Gợi Ý Phác Đồ"; }
+      }
+    }
+
     // Cẩm nang Thú y (4 bảng: KHANGSINH, LICHVACCIN, CHUANDOAN, TAILIEU + Thêm/Sửa/Xóa)
     function renderVetKnowledge() {
+      renderMissingAntibioticsBanner();
       const q = document.getElementById("vetSearchInput").value;
       const box = document.getElementById("vetContentBox");
 
@@ -7025,9 +7523,9 @@
         const list = (DB.KHANGSINH || []).filter(k => smartMatch(q, k.TenKS, k.NhomKS, k.CongDung, k.CoCheKS, k.ThoiGianBanThai, k.LuuY));
         box.innerHTML = list.map(k => `
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2 text-xs">
-            <div class="flex items-center justify-between">
-              <h4 class="font-extrabold text-sm text-blue-700">💊 ${k.TenKS}</h4>
-              <div class="flex items-center gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-extrabold text-sm text-blue-700">💊 ${k.TenKS} ${(k.TrangThaiDuyet === "BAN_NHAP_AI" || String(k.LuuY || "").startsWith("[BẢN NHÁP AI")) ? `<span class="ml-1 px-2 py-0.5 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[10px] font-bold">📝 Bản nháp AI</span>` : ""}</h4>
+              <div class="flex items-center gap-1.5 shrink-0">
                 <span class="px-2.5 py-0.5 bg-blue-50 text-blue-700 rounded-full font-bold text-[11px]">${k.NhomKS || ""}</span>
                 <button onclick="openVetModal('${k.MaKS}')" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded font-semibold">Sửa</button>
               </div>
@@ -7036,6 +7534,21 @@
             ${k.ThoiGianBanThai ? `<p class="text-indigo-700 bg-indigo-50/70 px-2.5 py-1 rounded-lg"><b>⏱️ Thời gian bán thải & ngưng thuốc:</b> ${k.ThoiGianBanThai}</p>` : ""}
             <p class="text-slate-600"><b class="text-slate-800">Công dụng:</b> ${k.CongDung || ""}</p>
             <p class="text-rose-700 bg-rose-50 p-2 rounded-lg"><b>Lưu ý & Tương kỵ:</b> ${k.LuuY || ""}</p>
+            ${(() => {
+              const rels = getInteractionsForAntibiotic(k.TenKS);
+              if (!rels.length) return "";
+              return `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="text-[10px] font-extrabold text-slate-700 uppercase">⚖️ Tri thức phối hợp & tương tác đã học (${rels.length}):</div>
+                ${rels.slice(0, 3).map(r => `
+                  <div class="text-[11px] flex items-start gap-1.5">
+                    <span class="px-1.5 py-0.2 rounded font-bold text-[9px] shrink-0 ${r.LoaiQuanHe === "CANH_BAO_KY" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}">
+                      ${r.LoaiQuanHe === "CANH_BAO_KY" ? "🚫 Kỵ" : "✅ Phối hợp"}
+                    </span>
+                    <span class="text-slate-700"><b>${r.ThuocA} + ${r.ThuocB}:</b> ${r.BenhLyApDung}</span>
+                  </div>
+                `).join("")}
+              </div>`;
+            })()}
             <div class="flex flex-wrap gap-2 pt-1 text-[10px] font-bold">
               <span class="px-2 py-0.5 rounded ${Number(k.SuDungNaiMangThai) ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">Nái mang thai: ${Number(k.SuDungNaiMangThai) ? "Dùng được" : "Cấm/Thận trọng"}</span>
               <span class="px-2 py-0.5 rounded ${Number(k.SuDungNaiNuoiCon) ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">Nái nuôi con: ${Number(k.SuDungNaiNuoiCon) ? "Dùng được" : "Cấm"}</span>
@@ -7069,6 +7582,56 @@
             <button onclick="openVetModal('${c.MaCD}')" class="px-2 py-0.5 bg-slate-100 rounded font-semibold shrink-0">Sửa</button>
           </div>
         `).join("");
+      } else if (currentVetSubTab === "COMBINATIONS") {
+        const allCombos = ensureVetInteractionsKnowledge();
+        const filtered = allCombos.filter(c =>
+          smartMatch(q, c.ThuocA, c.ThuocB, c.BenhLyApDung, c.CoCheTuongTac, c.KhuyenNghiLieuVaLuuY, c.NguonHoc)
+        );
+        const headerBar = `
+          <div class="col-span-full bg-white p-3.5 rounded-2xl border border-indigo-200 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <h4 class="font-extrabold text-indigo-950 text-sm">⚖️ Kho Tri Thức Dược Lý Phối Hợp Thuốc &amp; Cảnh Báo Tương Kỵ (${filtered.length}/${allCombos.length})</h4>
+              <p class="text-[11px] text-slate-500">Tổng hợp nguyên tắc hiệp đồng điều trị, chống chỉ định kỵ nhau và các phác đồ AI tự học từ lịch sử bán hàng tại quầy.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="learnDrugPairsFromInvoices()" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-bold">
+                🧠 AI Học Từ Đơn Hàng Cũ
+              </button>
+              <button type="button" onclick="openVetModal(null)" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold">
+                ✨ Thêm / Hỏi AI Phối Hợp Thuốc
+              </button>
+              <button type="button" onclick="clearAllVetCombinations()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold">
+                🗑️ Xóa Tất Cả
+              </button>
+            </div>
+          </div>
+        `;
+        const cardsHtml = filtered.map(c => {
+          const isWarning = c.LoaiQuanHe === "CANH_BAO_KY";
+          return `
+            <div class="bg-white p-4 rounded-2xl border ${isWarning ? "border-rose-200" : "border-emerald-200"} shadow-xs space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isWarning ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}">
+                    ${isWarning ? "🚫 CẢNH BÁO TƯƠNG KỴ / ĐỘC TÍNH" : "✅ PHỐI HỢP HIỆP ĐỒNG CÓ LỢI"}
+                  </span>
+                  <h4 class="font-extrabold text-sm text-slate-900 pt-1">💊 ${c.ThuocA} <span class="text-slate-400">+</span> ${c.ThuocB}</h4>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-semibold">${c.NguonHoc || "Tự học"}</span>
+                  <button onclick="openVetModal('${c.MaPH}')" class="px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded font-semibold">Sửa</button>
+                  <button onclick="deleteVetCombination('${c.MaPH}')" class="px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded font-semibold">Xóa</button>
+                </div>
+              </div>
+              <p class="text-slate-700"><b class="text-slate-900">🩺 Bệnh lý / Tình huống:</b> ${c.BenhLyApDung || ""}</p>
+              <p class="text-slate-600"><b class="text-slate-800">🔬 Cơ chế tương tác:</b> ${c.CoCheTuongTac || ""}</p>
+              <p class="${isWarning ? "text-rose-800 bg-rose-50" : "text-emerald-900 bg-emerald-50"} p-2 rounded-lg">
+                <b>📋 Khuyến nghị &amp; Lưu ý:</b> ${c.KhuyenNghiLieuVaLuuY || ""}
+              </p>
+            </div>
+          `;
+        }).join("");
+        box.innerHTML = headerBar + (cardsHtml || `<div class="col-span-full py-10 text-center text-slate-400">Không tìm thấy quy tắc phối hợp/tương kỵ phù hợp.</div>`);
       } else {
         const list = (DB.TAILIEU || []).filter(t => smartMatch(q, t.ConVat, t.TenBenh, t.NguyenNhan));
         box.innerHTML = list.map(t => {
@@ -7153,6 +7716,38 @@
             <div><label class="font-bold">Cấp độ (Cap)</label><input id="vCapCD" value="${item.Cap ?? 1}" class="w-full px-3 py-2 border rounded-xl mt-1"></div>
           </div>
         `;
+      } else if (currentVetSubTab === "COMBINATIONS") {
+        const list = ensureVetInteractionsKnowledge();
+        const item = id ? list.find(x => String(x.MaPH) === String(id)) || {} : {};
+        document.getElementById("vetModalTitle").textContent = "⚖️ Quy Tắc Phối Hợp Thuốc & Cảnh Báo Tương Kỵ (AI Học Dược Lý)";
+        box.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 space-y-2">
+            <label class="block font-bold text-indigo-900">✨ Hỏi Gemini AI gợi ý phối hợp thuốc theo bệnh lý hoặc kiểm tra tương tác cặp thuốc:</label>
+            <div class="flex gap-1.5">
+              <input id="vComboTopicInput" placeholder="VD: Phối hợp trị viêm phổi dính sườn APP, hoặc Amox + Florfenicol có kỵ không?"
+                class="flex-1 px-3 py-2 bg-white border border-indigo-300 rounded-xl font-semibold text-slate-900">
+              <button type="button" id="btnComboGeminiSuggest" onclick="autoSuggestDrugCombinationByGemini()"
+                class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shrink-0">
+                ✨ AI Gợi Ý Phác Đồ
+              </button>
+            </div>
+            <div id="vComboGeminiStatus" class="text-[11px] text-slate-500">AI sẽ tự phân tích hiệp đồng / tương kỵ và điền vào các ô bên dưới để bạn lưu vào bộ nhớ.</div>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700">Loại quan hệ dược lý *</label>
+            <select id="vComboLoai" class="w-full px-3 py-2 border border-slate-300 rounded-xl mt-1 font-bold">
+              <option value="HIEP_DONG" ${item.LoaiQuanHe !== "CANH_BAO_KY" ? "selected" : ""}>✅ Phối hợp hiệp đồng có lợi (Tăng hiệu quả điều trị)</option>
+              <option value="CANH_BAO_KY" ${item.LoaiQuanHe === "CANH_BAO_KY" ? "selected" : ""}>🚫 Cảnh báo tương kỵ / Độc tính (Tránh dùng chung)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div><label class="font-bold text-slate-700">Thuốc / Hoạt chất 1 *</label><input id="vComboThuocA" value="${item.ThuocA || ""}" placeholder="VD: Amoxicillin" class="w-full px-3 py-2 border border-slate-300 rounded-xl mt-1 font-bold"></div>
+            <div><label class="font-bold text-slate-700">Thuốc / Hoạt chất 2 *</label><input id="vComboThuocB" value="${item.ThuocB || ""}" placeholder="VD: Colistin" class="w-full px-3 py-2 border border-slate-300 rounded-xl mt-1 font-bold"></div>
+          </div>
+          <div><label class="font-bold text-slate-700">Bệnh lý / Triệu chứng áp dụng *</label><textarea id="vComboBenhLy" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl mt-1">${item.BenhLyApDung || ""}</textarea></div>
+          <div><label class="font-bold text-slate-700">Cơ chế tương tác dược lý</label><textarea id="vComboCoChe" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl mt-1">${item.CoCheTuongTac || ""}</textarea></div>
+          <div><label class="font-bold text-slate-700">Khuyến nghị sử dụng, liều tham khảo &amp; thời gian ngưng thuốc</label><textarea id="vComboLuuY" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl mt-1">${item.KhuyenNghiLieuVaLuuY || ""}</textarea></div>
+        `;
       } else {
         const item = id ? (DB.TAILIEU || []).find(t => String(t.MaTL) === String(id)) || {} : {};
         document.getElementById("vetModalTitle").textContent = "📚 Tài Liệu Bệnh Học (Bảng TAILIEU)";
@@ -7183,7 +7778,8 @@
           CoCheKS: document.getElementById("vCoChe").value.trim(),
           ThoiGianBanThai: document.getElementById("vBanThai").value.trim(),
           CongDung: document.getElementById("vCongDung").value.trim(),
-          LuuY: document.getElementById("vLuuY").value.trim(),
+          LuuY: document.getElementById("vLuuY").value.trim().replace(/^\[BẢN NHÁP AI(?:\s*-\s*CẦN DUYỆT)?\]\s*/i, ""),
+          TrangThaiDuyet: "DA_DUYET",
           SuDungNaiMangThai: document.getElementById("vNaiMangThai")?.checked ? 1 : 0,
           SuDungNaiNuoiCon: document.getElementById("vNaiNuoiCon")?.checked ? 1 : 0,
           SuDungThit: document.getElementById("vSuDungThit")?.checked ? 1 : 0
@@ -7215,6 +7811,30 @@
         const idx = (DB.CHUANDOAN || []).findIndex(c => String(c.MaCD) === String(ma));
         if (idx >= 0) DB.CHUANDOAN[idx] = rec; else DB.CHUANDOAN.unshift(rec);
         enqueueCloudAction({ action: "upsertRow", sheet: "CHUANDOAN", primaryKey: "MaCD", data: rec });
+      } else if (currentVetSubTab === "COMBINATIONS") {
+        const thuocA = document.getElementById("vComboThuocA").value.trim();
+        const thuocB = document.getElementById("vComboThuocB").value.trim();
+        if (!thuocA || !thuocB) {
+          showToast("Vui lòng nhập đầy đủ Thuốc 1 và Thuốc 2!", true);
+          return;
+        }
+        const list = ensureVetInteractionsKnowledge();
+        const ma = editingVetId || ("PH_" + Date.now().toString().slice(-6));
+        const existing = list.find(x => String(x.MaPH) === String(ma));
+        const rec = {
+          MaPH: ma,
+          LoaiQuanHe: document.getElementById("vComboLoai").value,
+          ThuocA: thuocA,
+          ThuocB: thuocB,
+          BenhLyApDung: document.getElementById("vComboBenhLy").value.trim(),
+          CoCheTuongTac: document.getElementById("vComboCoChe").value.trim(),
+          KhuyenNghiLieuVaLuuY: document.getElementById("vComboLuuY").value.trim(),
+          NguonHoc: existing?.NguonHoc || "Chủ cửa hàng đào tạo AI",
+          DoTinCay: 100
+        };
+        const idx = list.findIndex(x => String(x.MaPH) === String(ma));
+        if (idx >= 0) list[idx] = rec; else list.unshift(rec);
+        enqueueCloudAction({ action: "upsertRow", sheet: "AI_DUOC_LY_PHOI_HOP", primaryKey: "MaPH", data: rec });
       } else {
         const ma = editingVetId || ("TL_" + Date.now().toString().slice(-5));
         const rec = {
