@@ -1007,7 +1007,7 @@
                 <span>Tự động áp dụng tham số đã học</span>
               </label>
             </div>
-            <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;">📚 Tóm tắt kiến thức AI đã tích lũy:</div>
+            <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;">📚 Tóm tắt kiến thức AI đã tích lũy (tự nhận diện tương đồng ảnh, không phụ thuộc tên M1/M3):</div>
             <div class="memory-list" id="memorySummary"></div>
             <div class="btn-row" style="margin-top:12px;">
               <button type="button" class="btn-danger" id="btnResetMemory">🗑 Xóa / reset bộ nhớ học trên máy này</button>
@@ -1138,8 +1138,16 @@
     const SHEETS_TOKEN_KEY = 'aiDocAgent:v110:sheetsToken';
     const SHEETS_QUEUE_KEY = 'aiDocAgent:v110:sheetsQueue';
     const memoryStore = (() => {
-      try { return JSON.parse(localStorage.getItem(MEMORY_KEY)) || {deviceCalibrations:{},docRules:[],colorThresholds:{}}; }
-      catch (_) { return {deviceCalibrations:{},docRules:[],colorThresholds:{}}; }
+      const fallback = { deviceCalibrations: {}, docRules: [], colorThresholds: {}, visualCases: [] };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(MEMORY_KEY)) || {};
+        return {
+          deviceCalibrations: parsed.deviceCalibrations && typeof parsed.deviceCalibrations === 'object' ? parsed.deviceCalibrations : {},
+          docRules: Array.isArray(parsed.docRules) ? parsed.docRules : [],
+          colorThresholds: parsed.colorThresholds && typeof parsed.colorThresholds === 'object' ? parsed.colorThresholds : {},
+          visualCases: Array.isArray(parsed.visualCases) ? parsed.visualCases : []
+        };
+      } catch (_) { return fallback; }
     })();
     let sheetsToken = localStorage.getItem(SHEETS_TOKEN_KEY) || '';
     let sheetsTokenExpiry = Number(localStorage.getItem(SHEETS_TOKEN_KEY + ':expiry')) || 0;
@@ -1150,10 +1158,307 @@
       renderMemorySummary();
       queueSheetsSync();
     }
+    window.deleteVisualCase = function(caseId) {
+      memoryStore.visualCases = (memoryStore.visualCases || []).filter(c => c.id !== caseId);
+      saveMemory();
+      showToast('Đã xóa tình huống hình ảnh khỏi bộ nhớ AI.');
+    };
     function renderMemorySummary() {
       const el = document.getElementById('memorySummary'); if (!el) return;
       const devices = Object.keys(memoryStore.deviceCalibrations || {});
-      el.innerHTML = `<b>Hiệu chỉnh thiết bị:</b> ${devices.length ? devices.map(escapeHtml).join(', ') : 'chưa có'}<br><b>Quy tắc hồ sơ:</b> ${(memoryStore.docRules||[]).length}<br><b>Mẫu màu:</b> ${Object.keys(memoryStore.colorThresholds||{}).length}`;
+      const visualCases = memoryStore.visualCases || [];
+      const recentCasesHtml = visualCases.slice(-5).reverse().map(c => {
+        const methodTxt = escapeHtml(c.bestMethod || 'auto');
+        const typeTxt = escapeHtml(c.docType || 'DOC');
+        const spreadTxt = c.preferSpread ? ' • Mở đôi' : '';
+        const ratioTxt = c.quadAspect ? Number(c.quadAspect).toFixed(2) : '-';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);font-size:11px;">` +
+          `<span>🧠 <b>${typeTxt}</b>${spreadTxt} • Bộ dò chuẩn: <code>${methodTxt}</code> • Tỷ lệ ${ratioTxt} • Đã học ${c.hits || 1} lần</span>` +
+          `<button type="button" class="btn-danger btn-xs" onclick="deleteVisualCase('${escapeHtml(c.id)}')" title="Xóa mẫu này">✕</button>` +
+          `</div>`;
+      }).join('');
+      el.innerHTML =
+        `<b>Tình huống hình ảnh đa thiết bị:</b> ${visualCases.length} mẫu ${visualCases.length ? '(áp dụng chung mọi tên file, kể cả M1 → M3)' : '(chưa có — chỉnh tay 4 góc & bấm Áp dụng để AI học)'}` +
+        (recentCasesHtml ? `<div style="margin-top:4px;margin-bottom:6px;">${recentCasesHtml}</div>` : '<br>') +
+        `<b>Hiệu chỉnh riêng theo mã máy:</b> ${devices.length ? devices.map(escapeHtml).join(', ') : 'chưa có'}<br>` +
+        `<b>Quy tắc hồ sơ:</b> ${(memoryStore.docRules||[]).length} &nbsp;|&nbsp; <b>Mẫu màu:</b> ${Object.keys(memoryStore.colorThresholds||{}).length}`;
+    }
+    function normalizeMethodName(method) {
+      return String(method || '').replace(/\+consensus$/i, '') || 'auto';
+    }
+    function round3(v) { return Math.round((Number(v) || 0) * 1000) / 1000; }
+    function extractVisualFingerprint(source) {
+      if (!source) return null;
+      const srcW = source.naturalWidth || source.videoWidth || source.width || 1;
+      const srcH = source.naturalHeight || source.videoHeight || source.height || 1;
+      const sz = 32;
+      const cvEl = document.createElement('canvas');
+      cvEl.width = sz; cvEl.height = sz;
+      const ctx = cvEl.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(source, 0, 0, sz, sz);
+      const data = ctx.getImageData(0, 0, sz, sz).data;
+
+      const lumaGrid = new Array(16).fill(0);
+      const satGrid = new Array(16).fill(0);
+      const cellCounts = new Array(16).fill(0);
+      const lumaArr = new Float32Array(sz * sz);
+
+      let bCos = 0, bSin = 0, bS = 0, bV = 0, bN = 0;
+      let cCos = 0, cSin = 0, cS = 0, cV = 0, cN = 0;
+      let redPx = 0, bluePx = 0, whitePx = 0;
+
+      for (let y = 0; y < sz; y++) {
+        for (let x = 0; x < sz; x++) {
+          const i = (y * sz + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          lumaArr[y * sz + x] = luma;
+          const hsv = rgbToHsv(r, g, b);
+
+          const gx = Math.min(3, Math.floor(x / 8));
+          const gy = Math.min(3, Math.floor(y / 8));
+          const gIdx = gy * 4 + gx;
+          lumaGrid[gIdx] += luma;
+          satGrid[gIdx] += hsv.s;
+          cellCounts[gIdx]++;
+
+          const rad = (hsv.h * Math.PI) / 180;
+          if (x < 3 || x >= sz - 3 || y < 3 || y >= sz - 3) {
+            bCos += Math.cos(rad); bSin += Math.sin(rad); bS += hsv.s; bV += hsv.v; bN++;
+          } else if (x >= 9 && x <= 22 && y >= 9 && y <= 22) {
+            cCos += Math.cos(rad); cSin += Math.sin(rad); cS += hsv.s; cV += hsv.v; cN++;
+          }
+
+          if ((hsv.h <= 24 || hsv.h >= 322) && hsv.s > 0.30 && hsv.v > 0.28 && r > g * 1.22) redPx++;
+          if (hsv.h >= 175 && hsv.h <= 245 && hsv.s > 0.22 && hsv.v > 0.30) bluePx++;
+          if (hsv.v > 0.70 && hsv.s < 0.24) whitePx++;
+        }
+      }
+
+      let edgeSum = 0;
+      for (let y = 1; y < sz - 1; y++) {
+        for (let x = 1; x < sz - 1; x++) {
+          const idx = y * sz + x;
+          edgeSum += Math.abs(lumaArr[idx + 1] - lumaArr[idx - 1]) + Math.abs(lumaArr[idx + sz] - lumaArr[idx - sz]);
+        }
+      }
+
+      const bHue = (((Math.atan2(bSin / Math.max(1, bN), bCos / Math.max(1, bN)) * 180) / Math.PI) + 360) % 360;
+      const cHue = (((Math.atan2(cSin / Math.max(1, cN), cCos / Math.max(1, cN)) * 180) / Math.PI) + 360) % 360;
+      const total = sz * sz;
+
+      return {
+        aspectRatio: round3(srcW / Math.max(1, srcH)),
+        lumaGrid: lumaGrid.map((v, idx) => round3(v / Math.max(1, cellCounts[idx]))),
+        satGrid: satGrid.map((v, idx) => round3(v / Math.max(1, cellCounts[idx]))),
+        borderHsv: [round3(bHue / 360), round3(bS / Math.max(1, bN)), round3(bV / Math.max(1, bN))],
+        centerHsv: [round3(cHue / 360), round3(cS / Math.max(1, cN)), round3(cV / Math.max(1, cN))],
+        redRatio: round3(redPx / total),
+        blueRatio: round3(bluePx / total),
+        whiteRatio: round3(whitePx / total),
+        edgeDensity: round3(Math.min(1, edgeSum / ((sz - 2) * (sz - 2) * 0.6)))
+      };
+    }
+    function hueDistance(h1Norm, h2Norm) {
+      const d = Math.abs((h1Norm || 0) - (h2Norm || 0));
+      return Math.min(d, 1 - d) * 2;
+    }
+    function hsvPairSim(a, b) {
+      if (!Array.isArray(a) || !Array.isArray(b)) return 0.5;
+      const avgSat = ((a[1] || 0) + (b[1] || 0)) * 0.5;
+      const hDiff = hueDistance(a[0], b[0]) * Math.min(1, avgSat * 2.5);
+      const sDiff = Math.abs((a[1] || 0) - (b[1] || 0));
+      const vDiff = Math.abs((a[2] || 0) - (b[2] || 0));
+      return Math.max(0, 1 - (hDiff * 0.38 + sDiff * 0.30 + vDiff * 0.32));
+    }
+    function computeVisualSimilarity(fpA, fpB) {
+      if (!fpA || !fpB || !Array.isArray(fpA.lumaGrid) || !Array.isArray(fpB.lumaGrid)) return 0;
+      const orientDiff = Math.abs(Math.log(Math.max(0.2, fpA.aspectRatio || 1) / Math.max(0.2, fpB.aspectRatio || 1)));
+      const orientSim = Math.exp(-orientDiff * 2.1);
+      if (orientDiff > 0.55) return Math.max(0, orientSim * 0.45);
+
+      let lumaErr = 0, satErr = 0;
+      const len = Math.min(fpA.lumaGrid.length, fpB.lumaGrid.length);
+      for (let i = 0; i < len; i++) {
+        lumaErr += Math.abs(fpA.lumaGrid[i] - fpB.lumaGrid[i]);
+        satErr += Math.abs((fpA.satGrid?.[i] || 0) - (fpB.satGrid?.[i] || 0));
+      }
+      const gridSim = Math.max(0, 1 - ((lumaErr / Math.max(1, len)) * 0.65 + (satErr / Math.max(1, len)) * 0.35) * 2.1);
+      const borderSim = hsvPairSim(fpA.borderHsv, fpB.borderHsv);
+      const centerSim = hsvPairSim(fpA.centerHsv, fpB.centerHsv);
+      const specErr =
+        Math.abs((fpA.redRatio || 0) - (fpB.redRatio || 0)) * 1.6 +
+        Math.abs((fpA.blueRatio || 0) - (fpB.blueRatio || 0)) * 1.6 +
+        Math.abs((fpA.whiteRatio || 0) - (fpB.whiteRatio || 0)) * 0.8 +
+        Math.abs((fpA.edgeDensity || 0) - (fpB.edgeDensity || 0)) * 0.8;
+      const spectrumSim = Math.max(0, 1 - specErr / 1.4);
+
+      return Math.max(0, Math.min(1,
+        gridSim * 0.36 +
+        borderSim * 0.24 +
+        centerSim * 0.18 +
+        spectrumSim * 0.12 +
+        orientSim * 0.10
+      ));
+    }
+    function findBestVisualCase(fingerprint, docTypeHint = '') {
+      if (!fingerprint || localStorage.getItem('aiDocAgent:v110:applyLearned') === '0') return null;
+      const cases = memoryStore.visualCases || [];
+      let best = null;
+      let bestScore = 0;
+      for (const item of cases) {
+        let sim = computeVisualSimilarity(fingerprint, item.fingerprint);
+        if (docTypeHint && item.docType && item.docType !== 'DOC' && item.docType === docTypeHint) sim += 0.03;
+        const rankScore = sim + Math.min(0.03, (item.hits || 1) * 0.004);
+        if (sim >= 0.72 && rankScore > bestScore) {
+          bestScore = rankScore;
+          best = { ...item, similarity: Math.min(0.99, sim) };
+        }
+      }
+      return best;
+    }
+    function getNormalizedQuadShape(normQuad, imgW, imgH) {
+      const q = orderQuadCorners(normQuad);
+      const px = q.map(p => ({ x: p.x * imgW, y: p.y * imgH }));
+      const topW = Math.hypot(px[1].x - px[0].x, px[1].y - px[0].y);
+      const botW = Math.hypot(px[2].x - px[3].x, px[2].y - px[3].y);
+      const leftH = Math.hypot(px[3].x - px[0].x, px[3].y - px[0].y);
+      const rightH = Math.hypot(px[2].x - px[1].x, px[2].y - px[1].y);
+      const avgW = (topW + botW) / 2;
+      const avgH = (leftH + rightH) / 2;
+      const quadAspect = Math.max(avgW, avgH) / Math.max(1, Math.min(avgW, avgH));
+      const quadArea = quadAreaRatio(q);
+      const quadCenter = {
+        x: round3(q.reduce((s, p) => s + p.x, 0) / 4),
+        y: round3(q.reduce((s, p) => s + p.y, 0) / 4)
+      };
+      return { ordered: q, quadAspect: round3(quadAspect), quadArea: round3(quadArea), quadCenter };
+    }
+    function blendNumberArray(oldArr, newArr, weightNew = 0.3) {
+      if (!Array.isArray(oldArr) || oldArr.length !== newArr.length) return newArr;
+      return oldArr.map((v, i) => round3(v * (1 - weightNew) + newArr[i] * weightNew));
+    }
+    function recordVisualCase({ sourceElement, page, userQuad, candidates, rotation = 0 }) {
+      if (!sourceElement || !Array.isArray(userQuad) || userQuad.length !== 4) return;
+      const fp = extractVisualFingerprint(sourceElement);
+      if (!fp) return;
+      const srcW = sourceElement.naturalWidth || sourceElement.width || 1000;
+      const srcH = sourceElement.naturalHeight || sourceElement.height || 1000;
+      const shape = getNormalizedQuadShape(userQuad, srcW, srcH);
+
+      let bestMethod = 'visual_memory';
+      let bestDist = Infinity;
+      let bestCandQuad = null;
+      if (rotation === 0 && Array.isArray(candidates)) {
+        for (const cand of candidates) {
+          if (!cand || !Array.isArray(cand.quad) || cand.quad.length !== 4) continue;
+          const cq = orderQuadCorners(cand.quad);
+          const dist = cq.reduce((s, p, i) => s + Math.hypot(p.x - shape.ordered[i].x, p.y - shape.ordered[i].y), 0) / 4;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestMethod = normalizeMethodName(cand.method);
+            bestCandQuad = cq;
+          }
+        }
+      }
+      if (bestDist > 0.16) {
+        bestMethod = 'visual_memory';
+        bestCandQuad = null;
+      }
+
+      const methodResiduals = bestCandQuad
+        ? shape.ordered.map((p, i) => ({
+            x: round3(Math.max(-0.12, Math.min(0.12, p.x - bestCandQuad[i].x))),
+            y: round3(Math.max(-0.12, Math.min(0.12, p.y - bestCandQuad[i].y)))
+          }))
+        : [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+
+      const preferSpread = (shape.quadAspect > 1.56 && shape.quadArea > 0.22) || (page?.docType === 'GCN' && shape.quadAspect > 1.45);
+      const docType = page?.docType || 'DOC';
+      const nowIso = new Date().toISOString();
+      if (!Array.isArray(memoryStore.visualCases)) memoryStore.visualCases = [];
+
+      let targetCase = null;
+      let maxSim = 0;
+      for (const existing of memoryStore.visualCases) {
+        const sim = computeVisualSimilarity(fp, existing.fingerprint);
+        if (sim >= 0.90 && Math.abs((existing.quadAspect || 1.4) - shape.quadAspect) < 0.25 && (!docType || existing.docType === docType) && sim > maxSim) {
+          maxSim = sim;
+          targetCase = existing;
+        }
+      }
+
+      if (targetCase) {
+        const w = 0.3;
+        targetCase.fingerprint = {
+          aspectRatio: round3(targetCase.fingerprint.aspectRatio * (1 - w) + fp.aspectRatio * w),
+          lumaGrid: blendNumberArray(targetCase.fingerprint.lumaGrid, fp.lumaGrid, w),
+          satGrid: blendNumberArray(targetCase.fingerprint.satGrid, fp.satGrid, w),
+          borderHsv: blendNumberArray(targetCase.fingerprint.borderHsv, fp.borderHsv, w),
+          centerHsv: blendNumberArray(targetCase.fingerprint.centerHsv, fp.centerHsv, w),
+          redRatio: round3((targetCase.fingerprint.redRatio || 0) * (1 - w) + fp.redRatio * w),
+          blueRatio: round3((targetCase.fingerprint.blueRatio || 0) * (1 - w) + fp.blueRatio * w),
+          whiteRatio: round3((targetCase.fingerprint.whiteRatio || 0) * (1 - w) + fp.whiteRatio * w),
+          edgeDensity: round3((targetCase.fingerprint.edgeDensity || 0) * (1 - w) + fp.edgeDensity * w)
+        };
+        targetCase.quadAspect = round3(targetCase.quadAspect * (1 - w) + shape.quadAspect * w);
+        targetCase.quadArea = round3(targetCase.quadArea * (1 - w) + shape.quadArea * w);
+        targetCase.preferSpread = preferSpread;
+        targetCase.docType = docType;
+        if (rotation === 0) {
+          targetCase.quadCenter = {
+            x: round3(targetCase.quadCenter.x * (1 - w) + shape.quadCenter.x * w),
+            y: round3(targetCase.quadCenter.y * (1 - w) + shape.quadCenter.y * w)
+          };
+          targetCase.bestMethod = bestMethod;
+          targetCase.methodResiduals = (targetCase.methodResiduals || methodResiduals).map((p, i) => ({
+            x: round3(p.x * (1 - w) + methodResiduals[i].x * w),
+            y: round3(p.y * (1 - w) + methodResiduals[i].y * w)
+          }));
+          targetCase.directQuad = (targetCase.directQuad || shape.ordered).map((p, i) => ({
+            x: round3(p.x * (1 - w) + shape.ordered[i].x * w),
+            y: round3(p.y * (1 - w) + shape.ordered[i].y * w)
+          }));
+        }
+        targetCase.hits = (targetCase.hits || 1) + 1;
+        targetCase.updatedAt = nowIso;
+      } else {
+        memoryStore.visualCases.push({
+          id: 'vc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          fingerprint: fp,
+          docType,
+          preferSpread,
+          quadAspect: shape.quadAspect,
+          quadArea: shape.quadArea,
+          quadCenter: shape.quadCenter,
+          rotation,
+          bestMethod,
+          methodResiduals,
+          directQuad: rotation === 0 ? shape.ordered.map(p => ({ x: round3(p.x), y: round3(p.y) })) : null,
+          hits: 1,
+          updatedAt: nowIso
+        });
+        if (memoryStore.visualCases.length > 60) {
+          memoryStore.visualCases = memoryStore.visualCases.slice(-60);
+        }
+      }
+      saveMemory();
+    }
+    function applyLearnedVisualGuidance(quad, method, filename, visualCase) {
+      if (localStorage.getItem('aiDocAgent:v110:applyLearned') === '0') return quad;
+      if (visualCase && visualCase.rotation === 0 && normalizeMethodName(method) === visualCase.bestMethod && Array.isArray(visualCase.methodResiduals)) {
+        const cx = quad.reduce((s, p) => s + p.x, 0) / 4;
+        const cy = quad.reduce((s, p) => s + p.y, 0) / 4;
+        if (visualCase.quadCenter && Math.hypot(cx - visualCase.quadCenter.x, cy - visualCase.quadCenter.y) < 0.16) {
+          const damp = 0.7 * (visualCase.similarity || 0.75);
+          return quad.map((p, i) => ({
+            x: Math.max(0, Math.min(1, p.x + (visualCase.methodResiduals[i]?.x || 0) * damp)),
+            y: Math.max(0, Math.min(1, p.y + (visualCase.methodResiduals[i]?.y || 0) * damp))
+          }));
+        }
+        return quad;
+      }
+      return applyCalibration(quad, filename);
     }
     function getDeviceCode(filename) { const m=String(filename||'').match(/^([A-Z]\d+)[_-]/i); return m ? m[1].toUpperCase() : ''; }
     function readCropStyle(){return localStorage.getItem('aiDocAgent:v110:cropStyle')||'dewarp_tight';}
@@ -1223,7 +1528,12 @@
     async function ensureMemorySheets() {
       const rulesTab = getMemorySheetTabName();
       const meta=await sheetsRequest('?fields=sheets.properties'); const titles=(meta.sheets||[]).map(s=>s.properties.title);
-      const names=[rulesTab,'AI_HieuChinh_ThietBi']; const headers=[['Rule_ID','Tu_Khoa_Nhan_Dien','Loai_Ho_So','Hau_To_Ten_File','So_Lan_Xac_Nhan','Cap_Nhat_Cuoi'],['Ma_May','Bu_Lech_TL','Bu_Lech_TR','Bu_Lech_BR','Bu_Lech_BL','Goc_Xoay_Mac_Dinh','So_Mau_Hoc','Cap_Nhat_Cuoi']];
+      const names=[rulesTab,'AI_HieuChinh_ThietBi','AI_TinhHuong_HinhAnh'];
+      const headers=[
+        ['Rule_ID','Tu_Khoa_Nhan_Dien','Loai_Ho_So','Hau_To_Ten_File','So_Lan_Xac_Nhan','Cap_Nhat_Cuoi'],
+        ['Ma_May','Bu_Lech_TL','Bu_Lech_TR','Bu_Lech_BR','Bu_Lech_BL','Goc_Xoay_Mac_Dinh','So_Mau_Hoc','Cap_Nhat_Cuoi'],
+        ['Case_ID','Loai_Ho_So','Ty_Le_Khung','Dien_Tich','Bo_Do_Chuan','So_Lan_Hoc','Cap_Nhat_Cuoi','Payload_JSON']
+      ];
       const requests=[]; names.forEach((n,i)=>{if(!titles.includes(n))requests.push({addSheet:{properties:{title:n}}});});
       if(requests.length) await sheetsRequest(':batchUpdate',{method:'POST',body:JSON.stringify({requests})});
       for(let i=0;i<names.length;i++) if(!titles.includes(names[i])) await sheetsRequest(`/values/${encodeURIComponent(names[i]+'!A1')}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[headers[i]]})});
@@ -1238,10 +1548,30 @@
         remoteRules.forEach(row=>{if(!row[0])return;const remote={id:row[0],keywords:(row[1]||'').split(',').map(x=>x.trim()).filter(Boolean),docLabel:row[2],suffix:row[3],sampleSetKey:row[0].split('-')[0],filename:row[3]&&row[0].split('-')[0]+'_'+row[3]+'.pdf',confirmations:Number(row[4])||1,updatedAt:row[5]||''};const i=memoryStore.docRules.findIndex(r=>r.id===remote.id);if(i<0)memoryStore.docRules.push(remote);else if(String(remote.updatedAt)>String(memoryStore.docRules[i].updatedAt))memoryStore.docRules[i]=remote;});
         const remoteDevices=(await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A2:H')}`)).values||[];
         remoteDevices.forEach(row=>{const key=row[0];if(!key)return;const old=memoryStore.deviceCalibrations[key];if(!old||String(row[7]||'')>String(old.updatedAt||'')){memoryStore.deviceCalibrations[key]={offsets:row.slice(1,5).map(s=>{const [x,y]=String(s||'0,0').split(',').map(Number);return{x:x||0,y:y||0};}),rotation:Number(row[5])||0,samples:Number(row[6])||1,updatedAt:row[7]||''};}});
+        const remoteVisuals=(await sheetsRequest(`/values/${encodeURIComponent('AI_TinhHuong_HinhAnh!A2:H')}`)).values||[];
+        if(!Array.isArray(memoryStore.visualCases)) memoryStore.visualCases=[];
+        remoteVisuals.forEach(row=>{
+          if(!row[0]||!row[7]) return;
+          try {
+            const parsed=JSON.parse(row[7]);
+            if(!parsed||!parsed.fingerprint) return;
+            const idx=memoryStore.visualCases.findIndex(v=>v.id===row[0]);
+            if(idx<0) memoryStore.visualCases.push(parsed);
+            else if(String(parsed.updatedAt||row[6]||'')>String(memoryStore.visualCases[idx].updatedAt||'')) memoryStore.visualCases[idx]=parsed;
+          } catch(_){}
+        });
+        if(memoryStore.visualCases.length>60) memoryStore.visualCases=memoryStore.visualCases.slice(-60);
         // Upsert theo ID/mã máy để không xóa kiến thức đã có trên bảng tính.
         for(const rule of memoryStore.docRules||[]){const idx=remoteRules.findIndex(row=>row[0]===rule.id);if(idx>=0&&String(remoteRules[idx][5]||'')>String(rule.updatedAt||''))continue;const values=[[rule.id,rule.keywords.join(', '),rule.docLabel,rule.suffix,rule.confirmations,rule.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`${rulesTab}!A${idx+2}:F${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent(rulesTab + '!A:F')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
         const currentDevices=(await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A2:H')}`)).values||[];
         for(const [key,v] of Object.entries(memoryStore.deviceCalibrations||{})){const idx=currentDevices.findIndex(row=>row[0]===key);if(idx>=0&&String(currentDevices[idx][7]||'')>String(v.updatedAt||''))continue;const values=[[key,...v.offsets.map(p=>`${p.x},${p.y}`),v.rotation,v.samples,v.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`AI_HieuChinh_ThietBi!A${idx+2}:H${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
+        for(const vc of memoryStore.visualCases||[]){
+          const idx=remoteVisuals.findIndex(row=>row[0]===vc.id);
+          if(idx>=0&&String(remoteVisuals[idx][6]||'')>String(vc.updatedAt||'')) continue;
+          const values=[[vc.id,vc.docType||'DOC',vc.quadAspect||0,vc.quadArea||0,vc.bestMethod||'',vc.hits||1,vc.updatedAt||'',JSON.stringify(vc)]];
+          if(idx>=0) await sheetsRequest(`/values/${encodeURIComponent(`AI_TinhHuong_HinhAnh!A${idx+2}:H${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});
+          else await sheetsRequest(`/values/${encodeURIComponent('AI_TinhHuong_HinhAnh!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});
+        }
         localStorage.removeItem(SHEETS_QUEUE_KEY);localStorage.setItem(MEMORY_KEY,JSON.stringify(memoryStore));setSheetsStatusBadge('☁️ Đã đồng bộ Sheets','ok');renderMemorySummary();
       } catch(err) { if(!background)throw err; console.warn(err); }
     }
@@ -1329,7 +1659,7 @@
 
     document.getElementById('btnSheetsSignIn').addEventListener('click',async()=>{try{await getSheetsToken();setSheetsStatusBadge('Đã đăng nhập Sheets','ok');if(spreadsheetId())await syncMemorySheets(true);showToast('Đã kết nối Google Sheets.');}catch(e){setSheetsStatusBadge('Lỗi đăng nhập','err');showToast(e.message,true);}});
     document.getElementById('btnSheetsSync').addEventListener('click',async()=>{try{await syncMemorySheets(false);showToast('Đã đồng bộ bộ nhớ với Google Sheets.');}catch(e){setSheetsStatusBadge('Lỗi đồng bộ','err');showToast(e.message,true);}});
-    document.getElementById('btnResetMemory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ bộ nhớ tự học trên thiết bị này?'))return;memoryStore.deviceCalibrations={};memoryStore.docRules=[];memoryStore.colorThresholds={};saveMemory();showToast('Đã xóa bộ nhớ tự học.');});
+    document.getElementById('btnResetMemory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ bộ nhớ tự học trên thiết bị này?'))return;memoryStore.deviceCalibrations={};memoryStore.docRules=[];memoryStore.colorThresholds={};memoryStore.visualCases=[];saveMemory();showToast('Đã xóa toàn bộ bộ nhớ tự học.');});
     window.addEventListener('online',()=>{if(JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]').length)syncMemorySheets(true);});
     document.getElementById('driveSection')?.remove();
     syncSheetsAndAiUiFromStorage();
@@ -2466,12 +2796,27 @@
 
     // Dò tìm 4 đỉnh tứ giác thực tế của tài liệu trên ảnh
     function detectDocumentQuadV4(srcCanvas, cropStyle = 'dewarp_tight', options = {}) {
+      const vc = options.learnedVisualCase || null;
+      const effOptions = vc
+        ? {
+            ...options,
+            preferSpread: options.preferSpread || Boolean(vc.preferSpread),
+            documentType: options.documentType || vc.docType || ''
+          }
+        : options;
+
       const fallback = detectDocumentQuadColorV3(srcCanvas, cropStyle);
       const candidates = [];
       if (fallback.cropped) candidates.push({quad: fallback.quad.map(p => ({x:p.x*srcCanvas.width,y:p.y*srcCanvas.height})), method:'color'});
-      if (!appState.opencvReady) return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, options);
+      if (vc && Array.isArray(vc.directQuad) && vc.directQuad.length === 4) {
+        candidates.push({
+          quad: orderQuadCorners(vc.directQuad.map(p => ({ x: p.x * srcCanvas.width, y: p.y * srcCanvas.height }))),
+          method: 'visual_memory'
+        });
+      }
+      if (!appState.opencvReady) return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, effOptions);
 
-      const openCv = detectDocumentQuadOpenCvV2(srcCanvas, options);
+      const openCv = detectDocumentQuadOpenCvV2(srcCanvas, effOptions);
       if (openCv) candidates.push(openCv);
       const scanner = detectDocumentQuadJscanify(srcCanvas);
       if (scanner) candidates.push(scanner);
@@ -2491,7 +2836,7 @@
           window.cv.cvtColor(source, gray, window.cv.COLOR_RGBA2GRAY);
           window.cv.GaussianBlur(gray, blurred, new window.cv.Size(5,5), 0, 0, window.cv.BORDER_DEFAULT);
           const paper = window.A4DocumentDetector.detect(window.cv, source, blurred, srcCanvas, scale,
-            {preferSpread: options.preferSpread === true, documentType: options.documentType || '', fast:false});
+            {preferSpread: effOptions.preferSpread === true, documentType: effOptions.documentType || '', fast:false});
           if (paper && paper.corners && paper.corners.length === 4) {
             candidates.push({quad:orderQuadCorners(paper.corners), method:'paper', paperConfidence:paper.paperConfidence||0});
             const spread = window.A4DocumentDetector.recoverSpread(srcCanvas, paper);
@@ -2504,20 +2849,25 @@
 
       const areaHint = candidates.length ? Math.max(...candidates.map(c=>quadAreaRatio(c.quad.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height}))))) : 0;
       if (areaHint < 0.58 || candidates.length < 2) {
-        const retry = detectDocumentQuadOpenCvV2(srcCanvas, {...options,maxDimension:480,relaxed:true});
+        const retry = detectDocumentQuadOpenCvV2(srcCanvas, {...effOptions,maxDimension:480,relaxed:true});
         if(retry)candidates.push(retry);
       }
-      return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, options);
+      return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, effOptions);
     }
 
     function finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, options = {}) {
       const scored = candidates.filter(c=>isPlausibleDocumentQuad(c.quad,srcCanvas))
         .map(candidate=>({candidate,score:scoreDocumentQuadV2(candidate,srcCanvas,options)}))
         .sort((a,b)=>b.score-a.score);
-      if(!scored.length)return fallback;
+      const candidatesSummary = scored.slice(0, 6).map(item => ({
+        method: normalizeMethodName(item.candidate.method),
+        quad: item.candidate.quad.map(p => ({ x: p.x / srcCanvas.width, y: p.y / srcCanvas.height })),
+        score: item.score
+      }));
+      if(!scored.length) return { ...fallback, method: 'color', candidates: candidatesSummary };
       let best=scored[0].candidate;
-      const agreeing=scored.slice(1).filter(item=>quadsAgree(best.quad,item.candidate.quad,srcCanvas));
-      if(agreeing.length){
+      const agreeing=scored.slice(1).filter(item=>normalizeMethodName(item.candidate.method)!=='visual_memory' && quadsAgree(best.quad,item.candidate.quad,srcCanvas));
+      if(agreeing.length && normalizeMethodName(best.method)!=='visual_memory'){
         const group=[best,...agreeing.map(item=>item.candidate)];
         best={...best,quad:best.quad.map((p,i)=>({
           x:group.reduce((sum,c)=>sum+c.quad[i].x,0)/group.length,
@@ -2526,9 +2876,10 @@
       }
       const normQuad=best.quad.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height}));
       const area=quadAreaRatio(normQuad);
-      if(area<0.055||area>0.965)return fallback;
+      if(area<0.055||area>0.965) return { ...fallback, method: 'color', candidates: candidatesSummary };
       const supports=1+agreeing.length;
-      return {quad:normQuad,cropped:true,reason:`Đã dò đa phương thức (${best.method}; ${supports} bộ dò đồng thuận, ${Math.round(area*100)}% khung)`,method:best.method,confidence:Math.min(0.99,scored[0].score+(supports-1)*0.07)};
+      const visualTag = options.learnedVisualCase ? ` • 🧠 Khớp mẫu ảnh ${Math.round((options.learnedVisualCase.similarity || 0.75) * 100)}%` : '';
+      return {quad:normQuad,cropped:true,reason:`Đã dò đa phương thức (${best.method}; ${supports} bộ dò đồng thuận, ${Math.round(area*100)}% khung)${visualTag}`,method:best.method,confidence:Math.min(0.99,scored[0].score+(supports-1)*0.07),candidates:candidatesSummary};
     }
 
     function isPlausibleDocumentQuad(points,srcCanvas){
@@ -2552,21 +2903,36 @@
       const width=Math.max(sides[0],sides[2]),height=Math.max(sides[1],sides[3]);
       const aspect=Math.max(width,height)/Math.max(1,Math.min(width,height));
       const type=String(options.documentType||'').toLowerCase();
-      const expected=type==='cccd'?1.586:(options.preferSpread?1.95:1.65);
+      const vc = options.learnedVisualCase || null;
+      const baseExpected=type==='cccd'?1.586:(options.preferSpread?1.95:1.65);
+      const expected = vc && vc.quadAspect ? (baseExpected * 0.4 + vc.quadAspect * 0.6) : baseExpected;
       const aspectFit=Math.exp(-Math.abs(Math.log(aspect/expected))*0.72);
       const oppositeFit=Math.exp(-Math.abs(Math.log(Math.max(sides[0],sides[2])/Math.max(1,Math.min(sides[0],sides[2]))))*0.8-Math.abs(Math.log(Math.max(sides[1],sides[3])/Math.max(1,Math.min(sides[1],sides[3]))))*0.8);
       const cx=q.reduce((sum,p)=>sum+p.x/4,0)/srcCanvas.width,cy=q.reduce((sum,p)=>sum+p.y/4,0)/srcCanvas.height;
       const centerFit=1-Math.min(1,Math.hypot(cx-0.5,cy-0.5)*0.65);
       const margin=Math.min(...q.map(p=>Math.min(p.x,p.y,srcCanvas.width-p.x,srcCanvas.height-p.y)))/Math.min(srcCanvas.width,srcCanvas.height);
       let score=area*0.36+aspectFit*0.21+oppositeFit*0.19+centerFit*0.10+Math.min(0.08,Math.max(0,margin)*2);
-      if(candidate.method==='opencv')score+=0.025;
-      if(candidate.method==='paper')score+=0.055+Math.min(0.06,candidate.paperConfidence*0.06);
-      if(candidate.method==='spread')score+=0.07;
-      if(candidate.method==='jscanify')score+=0.035;
+      const candMethod = normalizeMethodName(candidate.method);
+      if(candMethod==='opencv')score+=0.025;
+      if(candMethod==='paper')score+=0.055+Math.min(0.06,(candidate.paperConfidence||0)*0.06);
+      if(candMethod==='spread')score+=0.07;
+      if(candMethod==='jscanify')score+=0.035;
       if(area>0.88)score-=(area-0.88)*2.5;
       if(area<0.10)score-=0.12;
       if(options.preferSpread&&aspect>1.55&&aspect<2.6&&area>0.22)score+=0.08;
       if(!options.preferSpread&&aspect>1.78)score-=0.08;
+      if(vc){
+        const sim=vc.similarity||0.75;
+        const vAspectDiff=Math.abs(Math.log(Math.max(0.2,aspect)/Math.max(0.2,vc.quadAspect||aspect)));
+        const vAreaDiff=Math.abs(area-(vc.quadArea||area));
+        if(candMethod==='visual_memory'){
+          score=0.46*sim+Math.exp(-vAspectDiff*2.0)*0.14;
+        } else {
+          if(candMethod===vc.bestMethod) score+=0.16*sim;
+          score+=Math.exp(-vAspectDiff*2.2)*0.14*sim;
+          score-=Math.min(0.18,vAreaDiff*0.45*sim);
+        }
+      }
       return score;
     }
 
@@ -3182,11 +3548,18 @@
 
           if (useAutoCrop) {
             const detectionHint = useVision ? classifyByVisualFeatures(workCanvas, workCtx) : { docType: page.docType || '' };
+            const visualFp = extractVisualFingerprint(workCanvas);
+            const matchedVisual = findBestVisualCase(visualFp, detectionHint.docType || page.docType || '');
             detectRes = detectDocumentQuadV4(workCanvas, cropStyle, {
-              documentType: detectionHint.docType || page.docType || '',
-              preferSpread: detectionHint.docType === 'GCN' || page.docType === 'GCN'
+              documentType: detectionHint.docType || matchedVisual?.docType || page.docType || '',
+              preferSpread: detectionHint.docType === 'GCN' || page.docType === 'GCN' || Boolean(matchedVisual?.preferSpread),
+              learnedVisualCase: matchedVisual
             });
-            if(!page.calibrationApplied){detectRes.quad = applyCalibration(detectRes.quad, page.filename);page.calibrationApplied=true;}
+            page.lastQuadCandidates = detectRes.candidates || [];
+            if(!page.calibrationApplied){
+              detectRes.quad = applyLearnedVisualGuidance(detectRes.quad, detectRes.method, page.filename, matchedVisual);
+              page.calibrationApplied=true;
+            }
             page.detectedQuad = detectRes.quad;
             if (detectRes.cropped) {
               if (cropStyle === 'bbox_only') {
@@ -3447,17 +3820,25 @@
       rebuildRotatedSourceCanvas();
 
       // Nạp sẵn 4 đỉnh mà AI đã phát hiện (nếu có), hoặc chạy dò lại ngay lúc mở
+      const modalFp = extractVisualFingerprint(rotatedSourceCanvas);
+      const modalMatchedVisual = findBestVisualCase(modalFp, page.docType || '');
+      let detMethodForModal = '';
       if (page.detectedQuad && page.detectedQuad.length === 4) {
         appState.quadPoints = page.detectedQuad.map(pt => ({ x: pt.x, y: pt.y }));
       } else {
-        const det = detectDocumentQuadV4(rotatedSourceCanvas, readCropStyle(), { documentType: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType || '', preferSpread: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType === 'GCN' });
+        const det = detectDocumentQuadV4(rotatedSourceCanvas, readCropStyle(), {
+          documentType: page.docType || modalMatchedVisual?.docType || '',
+          preferSpread: page.docType === 'GCN' || Boolean(modalMatchedVisual?.preferSpread),
+          learnedVisualCase: modalMatchedVisual
+        });
         appState.quadPoints = det.quad;
+        detMethodForModal = det.method || '';
+        page.lastQuadCandidates = det.candidates || [];
       }
-      if(!page.calibrationApplied) appState.quadPoints=applyCalibration(appState.quadPoints,page.filename);
+      if(!page.calibrationApplied) appState.quadPoints=applyLearnedVisualGuidance(appState.quadPoints, detMethodForModal, page.filename, modalMatchedVisual);
       page.calibrationApplied=true;
       originalCropQuad.set(pageId, appState.quadPoints.map(pt => ({x:pt.x,y:pt.y})));
 
-      if(!page.calibrationApplied) appState.quadPoints=applyCalibration(appState.quadPoints,page.filename);
       drawInteractiveQuadEditor();
       cropModal.classList.add('open');
     };
@@ -3580,10 +3961,18 @@
 
     document.getElementById('btnAutoDetectInModal').addEventListener('click', () => {
       if (!rotatedSourceCanvas) return;
-      const det = detectDocumentQuadV4(rotatedSourceCanvas, readCropStyle(), { documentType: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType || '', preferSpread: (appState.pages.find(item => item.id === appState.editingPageId) || {}).docType === 'GCN' });
-      appState.quadPoints = det.quad;
+      const activePage = appState.pages.find(item => item.id === appState.editingPageId);
+      const modalFp = extractVisualFingerprint(rotatedSourceCanvas);
+      const matchedVisual = findBestVisualCase(modalFp, activePage?.docType || '');
+      const det = detectDocumentQuadV4(rotatedSourceCanvas, readCropStyle(), {
+        documentType: activePage?.docType || matchedVisual?.docType || '',
+        preferSpread: activePage?.docType === 'GCN' || Boolean(matchedVisual?.preferSpread),
+        learnedVisualCase: matchedVisual
+      });
+      if (activePage) activePage.lastQuadCandidates = det.candidates || [];
+      appState.quadPoints = applyLearnedVisualGuidance(det.quad, det.method, activePage?.filename || '', matchedVisual);
       drawInteractiveQuadEditor();
-      showToast('AI đã tự động bắt lại 4 góc tài liệu!');
+      showToast(matchedVisual ? `AI đã bắt lại 4 góc (khớp mẫu ảnh ${Math.round(matchedVisual.similarity * 100)}%)!` : 'AI đã tự động bắt lại 4 góc tài liệu!');
     });
 
     document.getElementById('btnSelectFullFrame').addEventListener('click', () => {
@@ -3615,11 +4004,18 @@
       page.isCropped = true;
       page.aiNote = `${page.docLabel} • Đã chỉnh cắt & nắn thẳng 4 góc`;
       recordCalibration(page, originalCropQuad.get(page.id), appState.quadPoints, appState.editRotation);
+      recordVisualCase({
+        sourceElement: appState.editRotation === 0 ? rotatedSourceCanvas : modalRawImg,
+        page,
+        userQuad: appState.quadPoints,
+        candidates: page.lastQuadCandidates || [],
+        rotation: appState.editRotation
+      });
       if(page.docType==='GCN'||page.docType==='CCCD') learnColorThreshold(page);
 
       cropModal.classList.remove('open');
       renderAllSets();
-      showToast('Đã cắt và nắn thẳng trang tài liệu thành công!');
+      showToast('Đã cắt, nắn thẳng & AI đã ghi nhớ tình huống ảnh này cho các hồ sơ tương tự!');
     });
 
     document.getElementById('btnCloseModal').addEventListener('click', () => cropModal.classList.remove('open'));
