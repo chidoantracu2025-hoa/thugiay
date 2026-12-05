@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Document Agent Pro V1.0.8 - Smart AI 4-Corner Detection &amp; Google Drive API</title>
+  <title>AI Document Agent Pro V1.0.9 - Smart AI 4-Corner Detection &amp; Google Drive/Sheets</title>
   <!-- Thư viện PDF-Lib tạo file PDF chuẩn trực tiếp trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <!-- Tesseract.js v5 (WASM Offline OCR tiếng Việt) -->
@@ -709,7 +709,25 @@
     .drive-kind-tag.img { color: #86efac; border-color: rgba(74, 222, 128, 0.4); }
     .drive-kind-tag.pdf { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); }
     .drive-kind-tag.dir { color: #93c5fd; border-color: rgba(96, 165, 250, 0.4); }
-    .header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.settings-modal{z-index:80;background:rgba(2,6,23,.9)}.settings-modal .modal-box{max-width:1000px}.settings-content{width:100%;align-items:stretch}.settings-content .card{width:100%}.memory-list{max-height:160px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.6}
+    .header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .settings-modal{z-index:80;background:rgba(2,6,23,.9)}
+    .settings-modal .modal-box{max-width:1040px}
+    .settings-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;background:#0b1120;border-bottom:1px solid var(--border)}
+    .settings-tab-btn{background:#1e293b;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
+    .settings-tab-btn:hover{color:var(--text);background:#273549}
+    .settings-tab-btn.active{background:var(--primary);color:#fff;border-color:var(--accent)}
+    .settings-content{width:100%;align-items:stretch;gap:14px}
+    .settings-content .card{width:100%}
+    .settings-tab-panel{display:none;width:100%;flex-direction:column;gap:12px}
+    .settings-tab-panel.active{display:flex}
+    .settings-auth-footer{width:100%;background:#0b1120;border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+    .auth-panels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+    .auth-subcard{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .auth-subcard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#e2e8f0}
+    .modal-foot{padding:12px 16px;background:#0b1120;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    .dirty-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(217,119,6,.18);color:#fcd34d;border:1px solid rgba(251,191,36,.45);display:none}
+    .dirty-pill.show{display:inline-flex}
+    .memory-list{max-height:180px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.6;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
     @media (max-width: 640px) {
       .drive-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
       .drive-row-size { display: none; }
@@ -721,12 +739,12 @@
   <header>
     <div class="brand">
       <h1>🤖 AI Document Agent Pro</h1>
-      <span class="badge-ai">V1.1.0 • AI Agent Memory</span>
+      <span class="badge-ai">V1.0.9 • Tabbed Settings &amp; AI Memory</span>
     </div>
     <div class="header-actions">
     <div class="agent-status">
       <span class="dot dot-ready" id="agentDot"></span>
-      <span id="agentStatusText">AI Vision Agent V1.1.0 sẵn sàng</span>
+      <span id="agentStatusText">AI Vision Agent V1.0.9 sẵn sàng</span>
     </div>
       <button type="button" class="btn-secondary" id="btnOpenSettings">⚙️ Thiết lập &amp; Bộ nhớ AI</button>
     </div>
@@ -795,7 +813,7 @@
 
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-top">
-          <span id="progressTitle">🤖 AI Agent V1.0.8 đang xử lý...</span>
+          <span id="progressTitle">🤖 AI Agent V1.0.9 đang xử lý...</span>
           <span id="progressCount" style="color:var(--accent);">0 / 0</span>
         </div>
         <div class="progress-bar">
@@ -822,155 +840,255 @@
 
       <div class="sets-container" id="setsContainer">
         <div style="text-align:center;padding:40px 20px;color:var(--muted);">
-          Chưa có dữ liệu. Hãy lấy file từ Google Drive ở trên hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.8 tự động cắt và gom thành từng bộ PDF.
+          Chưa có dữ liệu. Hãy vào <b>⚙️ Thiết lập &amp; Bộ nhớ AI</b> để lấy file từ Google Drive hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.9 tự động cắt và gom thành từng bộ PDF.
         </div>
       </div>
     </section>
   </main>
 
   <div class="modal settings-modal" id="settingsModal" aria-hidden="true">
-    <div class="modal-box"><div class="modal-head"><strong>⚙️ Thiết lập &amp; Bộ nhớ AI</strong><button type="button" class="btn-secondary" id="btnCloseSettings">✕ Đóng</button></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>⚙️ Thiết lập &amp; Bộ nhớ AI (V1.0.9)</strong>
+        <button type="button" class="btn-secondary" id="btnCloseSettingsTop" style="padding:6px 10px;">✕ Đóng</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist" aria-label="Danh mục thiết lập">
+        <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-settings-tab="tabDrive">☁️ 1. Google Drive &amp; Bộ lọc tệp</button>
+        <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="tabSheets">📊 2. Google Sheets &amp; Đồng bộ</button>
+        <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="tabAi">🧠 3. Bộ nhớ AI &amp; Cắt ảnh</button>
+      </div>
+
       <div class="modal-body settings-content">
-<section class="card drive-card"><div class="card-title"><span>Google Drive API v3 &amp; nguồn tệp</span><span class="drive-badge" id="driveAuthBadge">Chưa kết nối Drive</span></div>
-                <details id="driveConfigDetails">
-        <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:10px;">⚙️ Cấu hình kết nối Google Drive API (OAuth Client ID / Token / API Key)</summary>
-        <div class="drive-grid">
-          <div class="drive-field">
-            <label for="driveClientId">Google OAuth Client ID</label>
-            <input type="text" id="driveClientId" placeholder="xxxx.apps.googleusercontent.com" />
-          </div>
-          <div class="drive-field">
-            <label for="driveScope">Phạm vi quyền truy cập Drive</label>
-            <select id="driveScope">
-              <option value="https://www.googleapis.com/auth/drive.readonly" selected>drive.readonly (Khuyên dùng — đọc mọi thư mục được cấp quyền)</option>
-              <option value="https://www.googleapis.com/auth/drive.file">drive.file (Chỉ file/thư mục của ứng dụng)</option>
-              <option value="https://www.googleapis.com/auth/drive">drive (Toàn quyền Google Drive)</option>
-            </select>
-          </div>
-          <div class="drive-field">
-            <label for="driveManualToken">Access Token thủ công (tùy chọn)</label>
-            <input type="text" id="driveManualToken" autocomplete="off" placeholder="ya29.a0..." />
-          </div>
-          <div class="drive-field">
-            <label for="driveApiKey">API Key (tùy chọn, dùng cho thư mục chia sẻ công khai)</label>
-            <input type="text" id="driveApiKey" autocomplete="off" placeholder="AIzaSy... (không cần nếu đã đăng nhập OAuth)" />
+        <!-- TAB 1: Google Drive & Nguồn tệp -->
+        <div class="settings-tab-panel active" id="tabDrive" role="tabpanel">
+          <section class="card drive-card">
+            <div class="card-title">
+              <span>☁️ Lấy file từ Google Drive API v3 (Lọc theo loại file &amp; thư mục con)</span>
+            </div>
+
+            <div class="drive-grid" style="margin-top:4px;">
+              <div class="drive-field" style="grid-column:span 2;">
+                <label for="driveFolderId">ID hoặc Link thư mục Google Drive nguồn</label>
+                <input type="text" id="driveFolderId" placeholder="Dán link thư mục (https://drive.google.com/drive/folders/...) hoặc Folder ID (để trống = My Drive gốc)" />
+              </div>
+              <div class="drive-field">
+                <label for="driveMaxFiles">Giới hạn số file mỗi lần quét</label>
+                <select id="driveMaxFiles">
+                  <option value="100">Tối đa 100 file</option>
+                  <option value="300" selected>Tối đa 300 file</option>
+                  <option value="500">Tối đa 500 file</option>
+                  <option value="1000">Tối đa 1000 file</option>
+                  <option value="0">Không giới hạn</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="drive-filters-box">
+              <div style="font-size:12px;font-weight:700;color:#e2e8f0;">🎛️ Thiết lập chỉ lấy các file &amp; thư mục cần thiết:</div>
+              <div class="drive-type-pills">
+                <label class="type-pill"><input type="checkbox" id="fltTypeJpg" checked /> JPG / JPEG</label>
+                <label class="type-pill"><input type="checkbox" id="fltTypePng" checked /> PNG</label>
+                <label class="type-pill"><input type="checkbox" id="fltTypeWebp" checked /> WebP / Ảnh khác</label>
+                <label class="type-pill"><input type="checkbox" id="fltTypePdf" /> PDF (.pdf)</label>
+                <label class="type-pill"><input type="checkbox" id="fltIncludeSubfolders" /> Quét cả thư mục con</label>
+                <label class="type-pill"><input type="checkbox" id="fltShowSubfolders" checked /> Hiện thư mục con để duyệt</label>
+              </div>
+
+              <div class="drive-grid" style="margin-bottom:0;">
+                <div class="drive-field">
+                  <label for="fltNameInclude">Chỉ lấy tên file chứa / mẫu (cách nhau bằng dấu phẩy, hỗ trợ *)</label>
+                  <input type="text" id="fltNameInclude" placeholder="Ví dụ: M1_, GCN, *trang_01*" />
+                </div>
+                <div class="drive-field">
+                  <label for="fltNameExclude">Loại trừ tên file chứa (tùy chọn)</label>
+                  <input type="text" id="fltNameExclude" placeholder="Ví dụ: nhap, thumb, BAN_GOC" />
+                </div>
+                <div class="drive-field">
+                  <label for="fltCustomExts">Phần mở rộng bổ sung (cách nhau dấu phẩy)</label>
+                  <input type="text" id="fltCustomExts" placeholder="Ví dụ: tif, tiff, bmp" />
+                </div>
+                <div class="drive-field">
+                  <label for="fltModifiedAfter">Chỉ lấy file sửa đổi từ ngày (tùy chọn)</label>
+                  <input type="date" id="fltModifiedAfter" />
+                </div>
+                <div class="drive-field">
+                  <label for="fltSubfolderDepth">Độ sâu thư mục con tối đa</label>
+                  <select id="fltSubfolderDepth">
+                    <option value="1">1 cấp</option>
+                    <option value="2">2 cấp</option>
+                    <option value="3" selected>3 cấp</option>
+                    <option value="5">5 cấp</option>
+                    <option value="10">10 cấp</option>
+                  </select>
+                </div>
+                <div class="drive-field">
+                  <label for="fltPdfMode">Cách xử lý file PDF lấy từ Drive</label>
+                  <select id="fltPdfMode">
+                    <option value="render_pages" selected>Chuyển trang PDF thành ảnh để AI cắt &amp; OCR</option>
+                    <option value="download_only">Chỉ liệt kê để tải về / đóng gói ZIP nguyên bản</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="drive-type-pills" style="padding-top:4px;">
+                <label class="chk-item" style="font-size:12px;">
+                  <input type="checkbox" id="chkDriveGroupByFolder" />
+                  <span>Gom bộ hồ sơ theo tên thư mục con (khi ảnh không đặt tên theo chuẩn <code>M1_0001_trang_01</code>)</span>
+                </label>
+                <label class="chk-item" style="font-size:12px;">
+                  <input type="checkbox" id="chkDriveAutoRunAgent" />
+                  <span>Tự động chạy AI Agent cắt &amp; nhận diện ngay sau khi tải file từ Drive</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="btnDriveScanFolder">🔍 Quét danh sách file từ Drive</button>
+              <button type="button" class="btn-purple" id="btnDriveImportSelected" disabled>⬇️ Tải &amp; Nạp file đã chọn vào AI Agent</button>
+              <button type="button" class="btn-success" id="btnDriveDownloadZipSelected" disabled>📦 Tải nguyên bản file đã chọn (.ZIP)</button>
+            </div>
+
+            <div class="drive-browser" id="driveBrowser">
+              <div class="drive-browser-head">
+                <div class="drive-breadcrumb" id="driveBreadcrumb">📁 Thư mục gốc</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  <span id="driveBrowserSummary" style="color:var(--muted);">0 mục</span>
+                  <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveUpFolder" disabled>⬆️ Thư mục cha</button>
+                  <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectAll">☑️ Chọn tất cả</button>
+                  <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectImages">🖼️ Chỉ ảnh</button>
+                  <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectPdfs">📄 Chỉ PDF</button>
+                  <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveUnselectAll">⬜ Bỏ chọn</button>
+                </div>
+              </div>
+              <div class="drive-list-scroll" id="driveFileList"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: Google Sheets & Đồng bộ bộ nhớ -->
+        <div class="settings-tab-panel" id="tabSheets" role="tabpanel">
+          <section class="card">
+            <div class="card-title">
+              <span>📊 Google Sheets &amp; Đồng bộ bộ nhớ tự học</span>
+              <span style="font-size:12px;font-weight:400;color:var(--muted);">Lưu từ điển hồ sơ &amp; tham số hiệu chỉnh máy</span>
+            </div>
+            <div class="drive-grid" style="margin-bottom:6px;">
+              <div class="drive-field">
+                <label for="spreadsheetId">Spreadsheet ID hoặc Link Google Sheets</label>
+                <input id="spreadsheetId" placeholder="Dán URL (https://docs.google.com/spreadsheets/d/...) hoặc ID bảng tính" />
+              </div>
+              <div class="drive-field">
+                <label for="memorySheetTab">Tên Sheet Tab lưu bộ nhớ quy tắc hồ sơ</label>
+                <input id="memorySheetTab" value="AI_TuDien_HoSo" />
+              </div>
+            </div>
+            <p style="font-size:12px;color:var(--muted);line-height:1.5;">
+              Hệ thống đồng bộ 2 chiều bộ nhớ AI lên bảng tính gồm tab từ điển hồ sơ (theo tên ở trên) và tab hiệu chỉnh thiết bị (<code>AI_HieuChinh_ThietBi</code>). Sau khi chỉnh thông số, bấm <b>💾 Lưu toàn bộ &amp; Áp dụng</b> bên dưới.
+            </p>
+          </section>
+        </div>
+
+        <!-- TAB 3: Bộ nhớ AI & Tùy chọn xử lý -->
+        <div class="settings-tab-panel" id="tabAi" role="tabpanel">
+          <section class="card">
+            <div class="card-title">
+              <span>🧠 Bộ nhớ AI &amp; Tùy chọn xử lý ảnh nâng cao</span>
+            </div>
+            <div class="crop-mode-bar" style="margin-top:0;margin-bottom:12px;">
+              <label for="selCropStyle" style="font-weight:700;color:#e2e8f0;">📐 Mức an toàn lề cắt:</label>
+              <select id="selCropStyle">
+                <option value="dewarp_tight">Cắt sát mép &amp; Nắn thẳng 4 góc</option>
+                <option value="dewarp_safe">Giữ viền đệm 1.5%</option>
+                <option value="bbox_only">Chỉ cắt khung chữ nhật</option>
+              </select>
+              <label class="chk-item">
+                <input id="chkApplyLearned" type="checkbox" checked />
+                <span>Tự động áp dụng tham số đã học</span>
+              </label>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;">📚 Tóm tắt kiến thức AI đã tích lũy:</div>
+            <div class="memory-list" id="memorySummary"></div>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn-danger" id="btnResetMemory">🗑 Xóa / reset bộ nhớ học trên máy này</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- KHU VỰC ĐĂNG NHẬP CHUNG Ở DƯỚI CÙNG -->
+        <div class="settings-auth-footer">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);">🔐 Đăng nhập &amp; Kết nối Google API chung</div>
+          <div class="auth-panels-grid">
+            <!-- Đăng nhập Google Drive -->
+            <div class="auth-subcard">
+              <div class="auth-subcard-head">
+                <span>☁️ Tài khoản Google Drive API</span>
+                <span class="drive-badge" id="driveAuthBadge">Chưa kết nối Drive</span>
+              </div>
+              <div class="drive-field">
+                <label for="driveClientId">Google OAuth Client ID (Drive)</label>
+                <input type="text" id="driveClientId" placeholder="xxxx.apps.googleusercontent.com" />
+              </div>
+              <div class="drive-field">
+                <label for="driveScope">Phạm vi quyền truy cập Drive</label>
+                <select id="driveScope">
+                  <option value="https://www.googleapis.com/auth/drive.readonly" selected>drive.readonly (Khuyên dùng — đọc mọi thư mục được cấp quyền)</option>
+                  <option value="https://www.googleapis.com/auth/drive.file">drive.file (Chỉ file/thư mục của ứng dụng)</option>
+                  <option value="https://www.googleapis.com/auth/drive">drive (Toàn quyền Google Drive)</option>
+                </select>
+              </div>
+              <details>
+                <summary style="cursor:pointer;font-size:11px;color:var(--muted);font-weight:600;">Tùy chọn nâng cao: Access Token thủ công / API Key</summary>
+                <div class="drive-grid" style="margin-top:8px;margin-bottom:0;">
+                  <div class="drive-field">
+                    <label for="driveManualToken">Access Token thủ công</label>
+                    <input type="text" id="driveManualToken" autocomplete="off" placeholder="ya29.a0..." />
+                  </div>
+                  <div class="drive-field">
+                    <label for="driveApiKey">API Key (thư mục công khai)</label>
+                    <input type="text" id="driveApiKey" autocomplete="off" placeholder="AIzaSy..." />
+                  </div>
+                </div>
+              </details>
+              <div class="btn-row" style="margin-top:2px;">
+                <button type="button" class="btn-primary" id="btnDriveSignIn">🔑 Đăng nhập Google Drive</button>
+                <button type="button" class="btn-secondary" id="btnDriveSignOut">🔓 Ngắt kết nối</button>
+              </div>
+            </div>
+
+            <!-- Đăng nhập Google Sheets -->
+            <div class="auth-subcard">
+              <div class="auth-subcard-head">
+                <span>📊 Tài khoản Google Sheets API</span>
+                <span class="drive-badge" id="sheetsStatus">Chưa kết nối Sheets</span>
+              </div>
+              <div class="drive-field">
+                <label for="sheetsClientId">Google OAuth Client ID (Sheets)</label>
+                <input type="text" id="sheetsClientId" placeholder="xxxx.apps.googleusercontent.com" />
+              </div>
+              <p style="font-size:11px;color:var(--muted);line-height:1.45;">
+                Dùng để đồng bộ 2 chiều từ điển quy tắc hồ sơ và tham số hiệu chỉnh máy quét với Google Sheets.
+              </p>
+              <div class="btn-row" style="margin-top:auto;">
+                <button type="button" class="btn-primary" id="btnSheetsSignIn">🔑 Đăng nhập Google Sheets</button>
+                <button type="button" class="btn-secondary" id="btnSheetsSync">🔄 Đồng bộ kiến thức 2 chiều</button>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="btn-row" style="margin-top:4px;margin-bottom:10px;">
-          <button type="button" class="btn-primary" id="btnDriveSignIn">🔑 Đăng nhập Google Drive</button>
-          <button type="button" class="btn-secondary" id="btnDriveSignOut">🔓 Ngắt kết nối</button>
-        </div>
-      </details>
-<div class="drive-tools">
-      <div class="card-title">
-        <span>☁️ Lấy file từ Google Drive API v3 (Lọc theo loại file &amp; thư mục con)</span>
       </div>
 
-
-
-      <div class="drive-grid" style="margin-top:8px;">
-        <div class="drive-field" style="grid-column:span 2;">
-          <label for="driveFolderId">ID hoặc Link thư mục Google Drive nguồn</label>
-          <input type="text" id="driveFolderId" placeholder="Dán link thư mục (https://drive.google.com/drive/folders/...) hoặc Folder ID (để trống = My Drive gốc)" />
+      <div class="modal-foot">
+        <div>
+          <span class="dirty-pill" id="settingsDirtyBadge">● Có thay đổi chưa lưu</span>
         </div>
-        <div class="drive-field">
-          <label for="driveMaxFiles">Giới hạn số file mỗi lần quét</label>
-          <select id="driveMaxFiles">
-            <option value="100">Tối đa 100 file</option>
-            <option value="300" selected>Tối đa 300 file</option>
-            <option value="500">Tối đa 500 file</option>
-            <option value="1000">Tối đa 1000 file</option>
-            <option value="0">Không giới hạn</option>
-          </select>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="btnCloseSettings">✖ Đóng</button>
+          <button type="button" class="btn-success" id="btnSaveAllSettings">💾 Lưu toàn bộ &amp; Áp dụng</button>
         </div>
       </div>
-
-      <div class="drive-filters-box">
-        <div style="font-size:12px;font-weight:700;color:#e2e8f0;">🎛️ Thiết lập chỉ lấy các file &amp; thư mục cần thiết:</div>
-        <div class="drive-type-pills">
-          <label class="type-pill"><input type="checkbox" id="fltTypeJpg" checked /> JPG / JPEG</label>
-          <label class="type-pill"><input type="checkbox" id="fltTypePng" checked /> PNG</label>
-          <label class="type-pill"><input type="checkbox" id="fltTypeWebp" checked /> WebP / Ảnh khác</label>
-          <label class="type-pill"><input type="checkbox" id="fltTypePdf" /> PDF (.pdf)</label>
-          <label class="type-pill"><input type="checkbox" id="fltIncludeSubfolders" /> Quét cả thư mục con</label>
-          <label class="type-pill"><input type="checkbox" id="fltShowSubfolders" checked /> Hiện thư mục con để duyệt</label>
-        </div>
-
-        <div class="drive-grid" style="margin-bottom:0;">
-          <div class="drive-field">
-            <label for="fltNameInclude">Chỉ lấy tên file chứa / mẫu (cách nhau bằng dấu phẩy, hỗ trợ *)</label>
-            <input type="text" id="fltNameInclude" placeholder="Ví dụ: M1_, GCN, *trang_01*" />
-          </div>
-          <div class="drive-field">
-            <label for="fltNameExclude">Loại trừ tên file chứa (tùy chọn)</label>
-            <input type="text" id="fltNameExclude" placeholder="Ví dụ: nhap, thumb, BAN_GOC" />
-          </div>
-          <div class="drive-field">
-            <label for="fltCustomExts">Phần mở rộng bổ sung (cách nhau dấu phẩy)</label>
-            <input type="text" id="fltCustomExts" placeholder="Ví dụ: tif, tiff, bmp" />
-          </div>
-          <div class="drive-field">
-            <label for="fltModifiedAfter">Chỉ lấy file sửa đổi từ ngày (tùy chọn)</label>
-            <input type="date" id="fltModifiedAfter" />
-          </div>
-          <div class="drive-field">
-            <label for="fltSubfolderDepth">Độ sâu thư mục con tối đa</label>
-            <select id="fltSubfolderDepth">
-              <option value="1">1 cấp</option>
-              <option value="2">2 cấp</option>
-              <option value="3" selected>3 cấp</option>
-              <option value="5">5 cấp</option>
-              <option value="10">10 cấp</option>
-            </select>
-          </div>
-          <div class="drive-field">
-            <label for="fltPdfMode">Cách xử lý file PDF lấy từ Drive</label>
-            <select id="fltPdfMode">
-              <option value="render_pages" selected>Chuyển trang PDF thành ảnh để AI cắt &amp; OCR</option>
-              <option value="download_only">Chỉ liệt kê để tải về / đóng gói ZIP nguyên bản</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="drive-type-pills" style="padding-top:4px;">
-          <label class="chk-item" style="font-size:12px;">
-            <input type="checkbox" id="chkDriveGroupByFolder" />
-            <span>Gom bộ hồ sơ theo tên thư mục con (khi ảnh không đặt tên theo chuẩn <code>M1_0001_trang_01</code>)</span>
-          </label>
-          <label class="chk-item" style="font-size:12px;">
-            <input type="checkbox" id="chkDriveAutoRunAgent" />
-            <span>Tự động chạy AI Agent cắt &amp; nhận diện ngay sau khi tải file từ Drive</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button type="button" class="btn-primary" id="btnDriveScanFolder">🔍 Quét danh sách file từ Drive</button>
-        <button type="button" class="btn-purple" id="btnDriveImportSelected" disabled>⬇️ Tải &amp; Nạp file đã chọn vào AI Agent</button>
-        <button type="button" class="btn-success" id="btnDriveDownloadZipSelected" disabled>📦 Tải nguyên bản file đã chọn (.ZIP)</button>
-      </div>
-
-      <div class="drive-browser" id="driveBrowser">
-        <div class="drive-browser-head">
-          <div class="drive-breadcrumb" id="driveBreadcrumb">📁 Thư mục gốc</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-            <span id="driveBrowserSummary" style="color:var(--muted);">0 mục</span>
-            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveUpFolder" disabled>⬆️ Thư mục cha</button>
-            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectAll">☑️ Chọn tất cả</button>
-            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectImages">🖼️ Chỉ ảnh</button>
-            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveSelectPdfs">📄 Chỉ PDF</button>
-            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" id="btnDriveUnselectAll">⬜ Bỏ chọn</button>
-          </div>
-        </div>
-        <div class="drive-list-scroll" id="driveFileList"></div>
-      </div>
-    </section>
-
-
-        </div></section>
-        <section class="card"><div class="card-title">Google Sheets &amp; đồng bộ bộ nhớ tự học</div><div class="drive-grid"><div class="drive-field"><label for="sheetsClientId">Google OAuth Client ID</label><input id="sheetsClientId" placeholder="xxxx.apps.googleusercontent.com"></div><div class="drive-field"><label for="spreadsheetId">Spreadsheet ID / URL</label><input id="spreadsheetId" placeholder="Dán URL hoặc ID bảng tính"></div><div class="drive-field"><label for="memorySheetTab">Tên Sheet Tab lưu bộ nhớ</label><input id="memorySheetTab" value="AI_TuDien_HoSo"></div></div><div class="btn-row"><button class="btn-primary" id="btnSheetsSignIn">🔑 Đăng nhập Google</button><button class="btn-secondary" id="btnSheetsSync">🔄 Đồng bộ kiến thức 2 chiều</button><span class="drive-badge" id="sheetsStatus">Chưa kết nối Sheets</span></div>
-        <section class="card"><div class="card-title">Tùy chọn xử lý AI nâng cao</div><div class="crop-mode-bar" style="margin-top:0"><label for="selCropStyle">Mức an toàn lề cắt:</label><select id="selCropStyle"><option value="dewarp_tight">Cắt sát mép</option><option value="dewarp_safe">Giữ viền đệm 1.5%</option><option value="bbox_only">Chỉ cắt khung chữ nhật</option></select><label class="chk-item"><input id="chkApplyLearned" type="checkbox" checked> Tự động áp dụng tham số đã học</label></div><div class="memory-list" id="memorySummary"></div><button type="button" class="btn-danger" id="btnResetMemory">Xóa / reset bộ nhớ học</button></section>
-      </div></div></div>
+    </div>
+  </div>
   <!-- Modal Kéo 4 Góc Trực Quan & Xoay Trang -->
   <div class="modal" id="cropModal">
     <div class="modal-box">
@@ -1000,7 +1118,7 @@
 
   <script>
     /*****************************************************************
-     * 1. TRẠNG THÁI HỆ THỐNG V1.0.8 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.7)
+     * 1. TRẠNG THÁI HỆ THỐNG V1.0.9 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.6–V1.1.0)
      *****************************************************************/
     const appState = {
       pages: [],
@@ -1093,9 +1211,19 @@
       if(!response.ok){let detail='';try{detail=(await response.json()).error.message||'';}catch(_){} if(response.status===401){sheetsToken='';sheetsTokenExpiry=0;localStorage.removeItem(SHEETS_TOKEN_KEY);throw new Error('Token Google đã hết hạn. Hãy đăng nhập lại.');} if(response.status===403)throw new Error('Tài khoản chưa có quyền truy cập bảng tính Google Sheets.');if(response.status===404)throw new Error('Không tìm thấy Spreadsheet ID. Kiểm tra lại ID hoặc URL.');throw new Error(detail||`Google Sheets API lỗi (${response.status}).`);}
       return response.status===204?{}:response.json();
     }
+    function getMemorySheetTabName() {
+      return (document.getElementById('memorySheetTab')?.value || localStorage.getItem('aiDocAgent:v110:memorySheetTab') || 'AI_TuDien_HoSo').trim() || 'AI_TuDien_HoSo';
+    }
+    function setSheetsStatusBadge(text, tone = '') {
+      const el = document.getElementById('sheetsStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'drive-badge' + (tone ? ' ' + tone : '');
+    }
     async function ensureMemorySheets() {
+      const rulesTab = getMemorySheetTabName();
       const meta=await sheetsRequest('?fields=sheets.properties'); const titles=(meta.sheets||[]).map(s=>s.properties.title);
-      const names=['AI_TuDien_HoSo','AI_HieuChinh_ThietBi']; const headers=[['Rule_ID','Tu_Khoa_Nhan_Dien','Loai_Ho_So','Hau_To_Ten_File','So_Lan_Xac_Nhan','Cap_Nhat_Cuoi'],['Ma_May','Bu_Lech_TL','Bu_Lech_TR','Bu_Lech_BR','Bu_Lech_BL','Goc_Xoay_Mac_Dinh','So_Mau_Hoc','Cap_Nhat_Cuoi']];
+      const names=[rulesTab,'AI_HieuChinh_ThietBi']; const headers=[['Rule_ID','Tu_Khoa_Nhan_Dien','Loai_Ho_So','Hau_To_Ten_File','So_Lan_Xac_Nhan','Cap_Nhat_Cuoi'],['Ma_May','Bu_Lech_TL','Bu_Lech_TR','Bu_Lech_BR','Bu_Lech_BL','Goc_Xoay_Mac_Dinh','So_Mau_Hoc','Cap_Nhat_Cuoi']];
       const requests=[]; names.forEach((n,i)=>{if(!titles.includes(n))requests.push({addSheet:{properties:{title:n}}});});
       if(requests.length) await sheetsRequest(':batchUpdate',{method:'POST',body:JSON.stringify({requests})});
       for(let i=0;i<names.length;i++) if(!titles.includes(names[i])) await sheetsRequest(`/values/${encodeURIComponent(names[i]+'!A1')}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[headers[i]]})});
@@ -1104,32 +1232,108 @@
     async function syncMemorySheets(background=false) {
         if(!navigator.onLine) { const q=JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]');q.push(Date.now());localStorage.setItem(SHEETS_QUEUE_KEY,JSON.stringify(q)); return; }
       try {
+        const rulesTab = getMemorySheetTabName();
         await ensureMemorySheets();
-        const remoteRules=(await sheetsRequest(`/values/${encodeURIComponent('AI_TuDien_HoSo!A2:F')}`)).values||[];
+        const remoteRules=(await sheetsRequest(`/values/${encodeURIComponent(rulesTab + '!A2:F')}`)).values||[];
         remoteRules.forEach(row=>{if(!row[0])return;const remote={id:row[0],keywords:(row[1]||'').split(',').map(x=>x.trim()).filter(Boolean),docLabel:row[2],suffix:row[3],sampleSetKey:row[0].split('-')[0],filename:row[3]&&row[0].split('-')[0]+'_'+row[3]+'.pdf',confirmations:Number(row[4])||1,updatedAt:row[5]||''};const i=memoryStore.docRules.findIndex(r=>r.id===remote.id);if(i<0)memoryStore.docRules.push(remote);else if(String(remote.updatedAt)>String(memoryStore.docRules[i].updatedAt))memoryStore.docRules[i]=remote;});
         const remoteDevices=(await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A2:H')}`)).values||[];
         remoteDevices.forEach(row=>{const key=row[0];if(!key)return;const old=memoryStore.deviceCalibrations[key];if(!old||String(row[7]||'')>String(old.updatedAt||'')){memoryStore.deviceCalibrations[key]={offsets:row.slice(1,5).map(s=>{const [x,y]=String(s||'0,0').split(',').map(Number);return{x:x||0,y:y||0};}),rotation:Number(row[5])||0,samples:Number(row[6])||1,updatedAt:row[7]||''};}});
         // Upsert theo ID/mã máy để không xóa kiến thức đã có trên bảng tính.
-        for(const rule of memoryStore.docRules||[]){const idx=remoteRules.findIndex(row=>row[0]===rule.id);if(idx>=0&&String(remoteRules[idx][5]||'')>String(rule.updatedAt||''))continue;const values=[[rule.id,rule.keywords.join(', '),rule.docLabel,rule.suffix,rule.confirmations,rule.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`AI_TuDien_HoSo!A${idx+2}:F${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent('AI_TuDien_HoSo!A:F')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
+        for(const rule of memoryStore.docRules||[]){const idx=remoteRules.findIndex(row=>row[0]===rule.id);if(idx>=0&&String(remoteRules[idx][5]||'')>String(rule.updatedAt||''))continue;const values=[[rule.id,rule.keywords.join(', '),rule.docLabel,rule.suffix,rule.confirmations,rule.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`${rulesTab}!A${idx+2}:F${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent(rulesTab + '!A:F')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
         const currentDevices=(await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A2:H')}`)).values||[];
         for(const [key,v] of Object.entries(memoryStore.deviceCalibrations||{})){const idx=currentDevices.findIndex(row=>row[0]===key);if(idx>=0&&String(currentDevices[idx][7]||'')>String(v.updatedAt||''))continue;const values=[[key,...v.offsets.map(p=>`${p.x},${p.y}`),v.rotation,v.samples,v.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`AI_HieuChinh_ThietBi!A${idx+2}:H${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
-        localStorage.removeItem(SHEETS_QUEUE_KEY);localStorage.setItem(MEMORY_KEY,JSON.stringify(memoryStore));document.getElementById('sheetsStatus').textContent='☁️ Đã đồng bộ Sheets';renderMemorySummary();
+        localStorage.removeItem(SHEETS_QUEUE_KEY);localStorage.setItem(MEMORY_KEY,JSON.stringify(memoryStore));setSheetsStatusBadge('☁️ Đã đồng bộ Sheets','ok');renderMemorySummary();
       } catch(err) { if(!background)throw err; console.warn(err); }
     }
-    document.getElementById('btnOpenSettings').addEventListener('click',()=>{document.getElementById('settingsModal').classList.add('open');document.getElementById('settingsModal').setAttribute('aria-hidden','false');renderMemorySummary();});
-    document.getElementById('btnCloseSettings').addEventListener('click',()=>{document.getElementById('settingsModal').classList.remove('open');document.getElementById('settingsModal').setAttribute('aria-hidden','true');});
-    document.getElementById('btnSheetsSignIn').addEventListener('click',async()=>{try{await getSheetsToken();document.getElementById('sheetsStatus').textContent='Đã đăng nhập Sheets';await syncMemorySheets(true);showToast('Đã kết nối Google Sheets.');}catch(e){showToast(e.message,true);}});
-    document.getElementById('btnSheetsSync').addEventListener('click',async()=>{try{await syncMemorySheets(false);showToast('Đã đồng bộ bộ nhớ với Google Sheets.');}catch(e){document.getElementById('sheetsStatus').textContent='Lỗi đồng bộ';showToast(e.message,true);}});
+
+    let settingsDirty = false;
+    function setSettingsDirty(dirty) {
+      settingsDirty = Boolean(dirty);
+      const badge = document.getElementById('settingsDirtyBadge');
+      if (badge) badge.classList.toggle('show', settingsDirty);
+    }
+
+    function activateSettingsTab(tabId) {
+      document.querySelectorAll('.settings-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-settings-tab') === tabId;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.settings-tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === tabId);
+      });
+    }
+
+    document.querySelectorAll('.settings-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => activateSettingsTab(btn.getAttribute('data-settings-tab')));
+    });
+
+    function syncSheetsAndAiUiFromStorage() {
+      document.getElementById('sheetsClientId').value = localStorage.getItem('aiDocAgent:v110:sheetsClientId') || '';
+      document.getElementById('spreadsheetId').value = localStorage.getItem('aiDocAgent:v110:spreadsheetId') || '';
+      document.getElementById('memorySheetTab').value = localStorage.getItem('aiDocAgent:v110:memorySheetTab') || 'AI_TuDien_HoSo';
+      document.getElementById('selCropStyle').value = readCropStyle();
+      document.getElementById('chkApplyLearned').checked = localStorage.getItem('aiDocAgent:v110:applyLearned') !== '0';
+      if (validSheetsToken()) setSheetsStatusBadge('Đã đăng nhập Sheets', 'ok');
+      else if (document.getElementById('sheetsClientId').value.trim()) setSheetsStatusBadge('Chưa đăng nhập Sheets', 'warn');
+      else setSheetsStatusBadge('Chưa kết nối Sheets');
+    }
+
+    function syncAllSettingsToUi() {
+      if (typeof syncDriveUiFromState === 'function') syncDriveUiFromState();
+      syncSheetsAndAiUiFromStorage();
+      renderMemorySummary();
+    }
+
+    function openSettingsModal() {
+      syncAllSettingsToUi();
+      setSettingsDirty(false);
+      document.getElementById('settingsModal').classList.add('open');
+      document.getElementById('settingsModal').setAttribute('aria-hidden', 'false');
+    }
+
+    function closeSettingsModal(force = false) {
+      if (!force && settingsDirty) {
+        if (!confirm('Bạn có thay đổi thiết lập chưa lưu. Đóng mà không lưu các thay đổi đó?')) return;
+        syncAllSettingsToUi();
+        setSettingsDirty(false);
+      }
+      document.getElementById('settingsModal').classList.remove('open');
+      document.getElementById('settingsModal').setAttribute('aria-hidden', 'true');
+    }
+
+    async function saveAllSettingsAndApply() {
+      if (typeof saveDriveUiToState === 'function') saveDriveUiToState();
+      ['sheetsClientId', 'spreadsheetId', 'memorySheetTab'].forEach(id => {
+        const val = (document.getElementById(id)?.value || '').trim();
+        localStorage.setItem('aiDocAgent:v110:' + id, val);
+      });
+      localStorage.setItem('aiDocAgent:v110:cropStyle', document.getElementById('selCropStyle').value);
+      localStorage.setItem('aiDocAgent:v110:applyLearned', document.getElementById('chkApplyLearned').checked ? '1' : '0');
+
+      if (typeof driveState !== 'undefined' && driveState.scannedEntries.length) {
+        applyDriveFilters(true);
+      }
+      setSettingsDirty(false);
+      closeSettingsModal(true);
+      showToast('✅ Đã lưu toàn bộ thiết lập & áp dụng!');
+      if (validSheetsToken() && spreadsheetId()) {
+        syncMemorySheets(true).catch(err => console.warn(err));
+      }
+    }
+
+    document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+    document.getElementById('btnCloseSettings').addEventListener('click', () => closeSettingsModal(false));
+    document.getElementById('btnCloseSettingsTop').addEventListener('click', () => closeSettingsModal(false));
+    document.getElementById('btnSaveAllSettings').addEventListener('click', saveAllSettingsAndApply);
+
+    document.getElementById('btnSheetsSignIn').addEventListener('click',async()=>{try{await getSheetsToken();setSheetsStatusBadge('Đã đăng nhập Sheets','ok');if(spreadsheetId())await syncMemorySheets(true);showToast('Đã kết nối Google Sheets.');}catch(e){setSheetsStatusBadge('Lỗi đăng nhập','err');showToast(e.message,true);}});
+    document.getElementById('btnSheetsSync').addEventListener('click',async()=>{try{await syncMemorySheets(false);showToast('Đã đồng bộ bộ nhớ với Google Sheets.');}catch(e){setSheetsStatusBadge('Lỗi đồng bộ','err');showToast(e.message,true);}});
     document.getElementById('btnResetMemory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ bộ nhớ tự học trên thiết bị này?'))return;memoryStore.deviceCalibrations={};memoryStore.docRules=[];memoryStore.colorThresholds={};saveMemory();showToast('Đã xóa bộ nhớ tự học.');});
-    const cropStyleSelect=document.getElementById('selCropStyle'); cropStyleSelect.value=readCropStyle(); cropStyleSelect.addEventListener('change',()=>localStorage.setItem('aiDocAgent:v110:cropStyle',cropStyleSelect.value));
-    document.getElementById('chkApplyLearned').checked=localStorage.getItem('aiDocAgent:v110:applyLearned')!=='0';document.getElementById('chkApplyLearned').addEventListener('change',e=>localStorage.setItem('aiDocAgent:v110:applyLearned',e.target.checked?'1':'0'));
     window.addEventListener('online',()=>{if(JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]').length)syncMemorySheets(true);});
     document.getElementById('driveSection')?.remove();
-    document.getElementById('sheetsClientId').value=localStorage.getItem('aiDocAgent:v110:sheetsClientId')||'';
-    document.getElementById('spreadsheetId').value=localStorage.getItem('aiDocAgent:v110:spreadsheetId')||'';
-    document.getElementById('memorySheetTab').value=localStorage.getItem('aiDocAgent:v110:memorySheetTab')||'AI_TuDien_HoSo';
-    ['sheetsClientId','spreadsheetId','memorySheetTab'].forEach(id=>document.getElementById(id).addEventListener('change',e=>localStorage.setItem('aiDocAgent:v110:'+id,e.target.value.trim())));
-    if(validSheetsToken()) { document.getElementById('sheetsStatus').textContent='Đã đăng nhập Sheets'; syncMemorySheets(true); }
+    syncSheetsAndAiUiFromStorage();
+    if(validSheetsToken() && spreadsheetId()) { syncMemorySheets(true); }
 
     /*****************************************************************
      * 1B. KẾT NỐI GOOGLE DRIVE API v3 & BỘ LỌC FILE (V1.0.7)
@@ -1218,10 +1422,8 @@
       updateDriveAuthBadge();
     }
 
-    function saveDriveUiToState() {
+    function syncDriveDraftFromUi() {
       const getVal = id => (document.getElementById(id)?.value || '').trim();
-      const getChk = id => Boolean(document.getElementById(id)?.checked);
-
       const prevScope = driveState.scope;
       driveState.clientId = getVal('driveClientId');
       driveState.scope = getVal('driveScope') || 'https://www.googleapis.com/auth/drive.readonly';
@@ -1240,20 +1442,33 @@
         driveState.tokenExpiry = manualToken ? Date.now() + 55 * 60 * 1000 : 0;
         driveState.userEmail = '';
         driveState.grantedScope = '';
-        writeDriveCfg('accessToken', driveState.accessToken);
-        writeDriveCfg('tokenExpiry', driveState.tokenExpiry || '');
-        writeDriveCfg('userEmail', '');
-        writeDriveCfg('grantedScope', '');
       } else if (prevScope !== driveState.scope && driveState.accessToken && driveState.clientId) {
         // Phạm vi quyền thay đổi: yêu cầu đăng nhập lại để token mới có đủ scope đã chọn
         driveState.accessToken = '';
         driveState.tokenExpiry = 0;
         driveState.grantedScope = '';
-        writeDriveCfg('accessToken', '');
-        writeDriveCfg('tokenExpiry', '');
-        writeDriveCfg('grantedScope', '');
         const tokenEl = document.getElementById('driveManualToken');
         if (tokenEl) tokenEl.value = '';
+      }
+      updateDriveAuthBadge();
+    }
+
+    function saveDriveUiToState() {
+      const getVal = id => (document.getElementById(id)?.value || '').trim();
+      const getChk = id => Boolean(document.getElementById(id)?.checked);
+
+      syncDriveDraftFromUi();
+
+      if (driveState.accessToken) {
+        writeDriveCfg('accessToken', driveState.accessToken);
+        writeDriveCfg('tokenExpiry', driveState.tokenExpiry || '');
+        writeDriveCfg('userEmail', driveState.userEmail || '');
+        writeDriveCfg('grantedScope', driveState.grantedScope || '');
+      } else {
+        writeDriveCfg('accessToken', '');
+        writeDriveCfg('tokenExpiry', '');
+        writeDriveCfg('userEmail', '');
+        writeDriveCfg('grantedScope', '');
       }
 
       writeDriveCfg('clientId', driveState.clientId);
@@ -1661,7 +1876,7 @@
       const folderName = btn.getAttribute('data-entry-name') || folderId;
       if (!folderId) return;
       document.getElementById('driveFolderId').value = folderId;
-      saveDriveUiToState();
+      setSettingsDirty(true);
       scanDriveFolder(folderId, { pushName: folderName });
     });
 
@@ -1670,14 +1885,14 @@
       const chkShow = document.getElementById('fltShowSubfolders');
       if (chkInc) chkInc.checked = true;
       if (chkShow) chkShow.checked = true;
-      saveDriveUiToState();
+      setSettingsDirty(true);
       scanDriveFolder();
     };
 
     window.quickShowSubfolders = function() {
       const chkShow = document.getElementById('fltShowSubfolders');
       if (chkShow) chkShow.checked = true;
-      saveDriveUiToState();
+      setSettingsDirty(true);
       applyDriveFilters(true);
     };
 
@@ -1690,14 +1905,14 @@
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
-      saveDriveUiToState();
+      setSettingsDirty(true);
       applyDriveFilters(false);
     };
 
     async function scanDriveFolder(targetFolderId, navOptions = {}) {
       if (driveState.isScanning) return;
       driveState.isScanning = true;
-      saveDriveUiToState();
+      syncDriveDraftFromUi();
       let folderId = targetFolderId || parseDriveFolderId(driveState.folderInput);
       const includeSubfolders = document.getElementById('fltIncludeSubfolders').checked;
       const maxDepth = Math.max(1, parseInt(document.getElementById('fltSubfolderDepth').value || '3', 10));
@@ -1806,7 +2021,7 @@
       } finally {
         driveState.isScanning = false;
         btnScan.disabled = false;
-        setAgentBusy(false, 'AI Vision Agent V1.1.0 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
       }
     }
 
@@ -1888,7 +2103,7 @@
     }
 
     document.getElementById('btnDriveSignIn').addEventListener('click', async () => {
-      saveDriveUiToState();
+      syncDriveDraftFromUi();
       try {
         await requestDriveAccessToken('consent');
         const about = await driveFetchJson('https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)');
@@ -1932,7 +2147,7 @@
       driveState.folderStack.pop();
       const parent = driveState.folderStack[driveState.folderStack.length - 1];
       document.getElementById('driveFolderId').value = parent.id === 'root' ? '' : parent.id;
-      saveDriveUiToState();
+      setSettingsDirty(true);
       scanDriveFolder(parent.id, { popToParent: true });
     });
     document.getElementById('btnDriveSelectAll').addEventListener('click', () => {
@@ -2004,7 +2219,7 @@
         console.error(err);
         showToast('Lỗi tải file từ Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.1.0 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2040,7 +2255,7 @@
         console.error(err);
         showToast('Lỗi tải file Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.1.0 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2048,16 +2263,22 @@
     [
       'driveClientId', 'driveScope', 'driveManualToken', 'driveApiKey', 'driveFolderId',
       'driveMaxFiles', 'fltSubfolderDepth', 'fltPdfMode', 'fltModifiedAfter',
-      'chkDriveGroupByFolder', 'chkDriveAutoRunAgent', 'fltIncludeSubfolders'
+      'chkDriveGroupByFolder', 'chkDriveAutoRunAgent', 'fltIncludeSubfolders',
+      'sheetsClientId', 'spreadsheetId', 'memorySheetTab', 'selCropStyle', 'chkApplyLearned'
     ].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('change', saveDriveUiToState);
+      if (el) el.addEventListener('change', () => {
+        if (id === 'driveClientId' || id === 'driveScope' || id === 'driveManualToken' || id === 'driveApiKey' || id === 'driveFolderId') {
+          syncDriveDraftFromUi();
+        }
+        setSettingsDirty(true);
+      });
     });
 
     ['fltTypeJpg', 'fltTypePng', 'fltTypeWebp', 'fltTypePdf', 'fltShowSubfolders', 'fltModifiedAfter'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => {
-        saveDriveUiToState();
+        setSettingsDirty(true);
         if (driveState.scannedEntries.length) applyDriveFilters(true);
       });
     });
@@ -2065,9 +2286,14 @@
     ['fltNameInclude', 'fltNameExclude', 'fltCustomExts'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', () => {
-        saveDriveUiToState();
+        setSettingsDirty(true);
         if (driveState.scannedEntries.length) applyDriveFilters(true);
       });
+    });
+
+    ['driveClientId', 'driveFolderId', 'driveManualToken', 'driveApiKey', 'sheetsClientId', 'spreadsheetId', 'memorySheetTab'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => setSettingsDirty(true));
     });
 
     syncDriveUiFromState();
@@ -2178,7 +2404,7 @@
           extractedCode: '',
           isCropped: false,
           detectedQuad: null, // Lưu lại 4 đỉnh AI đã tìm được
-          aiNote: 'Chờ AI Agent V1.0.8 phân tích...'
+          aiNote: 'Chờ AI Agent V1.0.9 phân tích...'
         });
       }
 
@@ -2206,7 +2432,7 @@
     });
 
     /*****************************************************************
-     * 3. THUẬT TOÁN AI VISION V1.0.8:
+     * 3. THUẬT TOÁN AI VISION V1.0.9:
      *    - PHÂN VÙNG ĐA PHỔ MÀU (GIẤY TRẮNG + BÌA ĐỎ GCN + THẺ CCCD)
      *    - CONNECTED COMPONENT LỚN NHẤT (LOẠI BỎ ÁNH ĐÈN PHẢN CHIẾU TRÊN BÀN)
      *    - TÌM 4 ĐỈNH TỨ GIÁC (EXTREME CORNERS) & NẮN THẲNG PHỐI CẢNH
@@ -2914,7 +3140,7 @@
       const useEnhance = document.getElementById('chkEnhanceContrast').checked;
 
       appState.isProcessing = true;
-      setAgentBusy(true, 'AI Agent V1.0.8 đang dò 4 góc & nắn thẳng tài liệu...');
+      setAgentBusy(true, 'AI Agent V1.0.9 đang dò 4 góc & nắn thẳng tài liệu...');
       document.getElementById('btnRunAgent').disabled = true;
       document.getElementById('btnExportAllZip').disabled = true;
 
@@ -3020,14 +3246,14 @@
           }
         }
 
-        showToast(`AI Agent V1.1.0 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
+        showToast(`AI Agent V1.0.9 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi xử lý AI: ' + err.message, true);
       } finally {
         appState.isProcessing = false;
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.1.0 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
         document.getElementById('btnRunAgent').disabled = false;
         document.getElementById('btnExportAllZip').disabled = false;
       }
@@ -3433,7 +3659,7 @@
       } catch (err) {
         showToast('Lỗi tạo PDF: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.1.0 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
       }
     };
 
@@ -3565,7 +3791,7 @@
         showToast('Lỗi xuất gói ZIP: ' + err.message, true);
       } finally {
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.1.0 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
         document.getElementById('btnExportAllZip').disabled = false;
       }
     });
