@@ -1513,7 +1513,14 @@
       const id=spreadsheetId(); if(!id) throw new Error('Vui lòng nhập Spreadsheet ID hoặc URL.');
       const token=validSheetsToken()?sheetsToken:await getSheetsToken();
       const response=await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}${path}`,{...options,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',...(options.headers||{})}});
-      if(!response.ok){let detail='';try{detail=(await response.json()).error.message||'';}catch(_){} if(response.status===401){sheetsToken='';sheetsTokenExpiry=0;localStorage.removeItem(SHEETS_TOKEN_KEY);throw new Error('Token Google đã hết hạn. Hãy đăng nhập lại.');} if(response.status===403)throw new Error('Tài khoản chưa có quyền truy cập bảng tính Google Sheets.');if(response.status===404)throw new Error('Không tìm thấy Spreadsheet ID. Kiểm tra lại ID hoặc URL.');throw new Error(detail||`Google Sheets API lỗi (${response.status}).`);}
+      if(!response.ok){
+        let detail=''; try{detail=(await response.json()).error.message||'';}catch(_){}
+        if(response.status===401){sheetsToken='';sheetsTokenExpiry=0;localStorage.removeItem(SHEETS_TOKEN_KEY);const e=new Error('Token Google đã hết hạn. Hãy đăng nhập lại.');e.status=401;throw e;}
+        if(response.status===403){const e=new Error('Tài khoản chưa có quyền truy cập bảng tính Google Sheets.');e.status=403;throw e;}
+        if(response.status===404){sheetsMetaVerifiedKey='';const e=new Error('Không tìm thấy Spreadsheet ID. Kiểm tra lại ID hoặc URL.');e.status=404;throw e;}
+        if(response.status===429){const e=new Error('Google Sheets đang giới hạn tốc độ (429), sẽ tự đồng bộ lại sau ~1 phút.');e.status=429;throw e;}
+        const e=new Error(detail||`Google Sheets API lỗi (${response.status}).`); e.status=response.status; throw e;
+      }
       return response.status===204?{}:response.json();
     }
     function getMemorySheetTabName() {
@@ -1525,55 +1532,160 @@
       el.textContent = text;
       el.className = 'drive-badge' + (tone ? ' ' + tone : '');
     }
+    let sheetsSyncTimer = null;
+    let sheetsSyncInFlight = null;
+    let sheetsSyncDirtyPending = false;
+    let sheetsCooldownUntil = 0;
+    let sheetsMetaVerifiedKey = '';
     async function ensureMemorySheets() {
+      const id = spreadsheetId();
       const rulesTab = getMemorySheetTabName();
-      const meta=await sheetsRequest('?fields=sheets.properties'); const titles=(meta.sheets||[]).map(s=>s.properties.title);
+      const cacheKey = `${id}:${rulesTab}`;
+      if (sheetsMetaVerifiedKey === cacheKey) return;
+      const meta=await sheetsRequest('?fields=sheets.properties.title'); const titles=(meta.sheets||[]).map(s=>s.properties.title);
       const names=[rulesTab,'AI_HieuChinh_ThietBi','AI_TinhHuong_HinhAnh'];
       const headers=[
         ['Rule_ID','Tu_Khoa_Nhan_Dien','Loai_Ho_So','Hau_To_Ten_File','So_Lan_Xac_Nhan','Cap_Nhat_Cuoi'],
         ['Ma_May','Bu_Lech_TL','Bu_Lech_TR','Bu_Lech_BR','Bu_Lech_BL','Goc_Xoay_Mac_Dinh','So_Mau_Hoc','Cap_Nhat_Cuoi'],
         ['Case_ID','Loai_Ho_So','Ty_Le_Khung','Dien_Tich','Bo_Do_Chuan','So_Lan_Hoc','Cap_Nhat_Cuoi','Payload_JSON']
       ];
-      const requests=[]; names.forEach((n,i)=>{if(!titles.includes(n))requests.push({addSheet:{properties:{title:n}}});});
+      const requests=[]; names.forEach((n)=>{if(!titles.includes(n))requests.push({addSheet:{properties:{title:n}}});});
       if(requests.length) await sheetsRequest(':batchUpdate',{method:'POST',body:JSON.stringify({requests})});
-      for(let i=0;i<names.length;i++) if(!titles.includes(names[i])) await sheetsRequest(`/values/${encodeURIComponent(names[i]+'!A1')}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[headers[i]]})});
+      const headerBatch = [];
+      for(let i=0;i<names.length;i++) {
+        if(!titles.includes(names[i])) headerBatch.push({ range: `${names[i]}!A1`, values: [headers[i]] });
+      }
+      if(headerBatch.length) {
+        await sheetsRequest('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:headerBatch})});
+      }
+      sheetsMetaVerifiedKey = cacheKey;
     }
-    function queueSheetsSync() { const q=JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]');q.push(Date.now());localStorage.setItem(SHEETS_QUEUE_KEY,JSON.stringify(q)); if(navigator.onLine&&validSheetsToken())syncMemorySheets(true).catch(e=>console.warn(e)); }
-    async function syncMemorySheets(background=false) {
-        if(!navigator.onLine) { const q=JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]');q.push(Date.now());localStorage.setItem(SHEETS_QUEUE_KEY,JSON.stringify(q)); return; }
+    function queueSheetsSync() {
       try {
-        const rulesTab = getMemorySheetTabName();
-        await ensureMemorySheets();
-        const remoteRules=(await sheetsRequest(`/values/${encodeURIComponent(rulesTab + '!A2:F')}`)).values||[];
-        remoteRules.forEach(row=>{if(!row[0])return;const remote={id:row[0],keywords:(row[1]||'').split(',').map(x=>x.trim()).filter(Boolean),docLabel:row[2],suffix:row[3],sampleSetKey:row[0].split('-')[0],filename:row[3]&&row[0].split('-')[0]+'_'+row[3]+'.pdf',confirmations:Number(row[4])||1,updatedAt:row[5]||''};const i=memoryStore.docRules.findIndex(r=>r.id===remote.id);if(i<0)memoryStore.docRules.push(remote);else if(String(remote.updatedAt)>String(memoryStore.docRules[i].updatedAt))memoryStore.docRules[i]=remote;});
-        const remoteDevices=(await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A2:H')}`)).values||[];
-        remoteDevices.forEach(row=>{const key=row[0];if(!key)return;const old=memoryStore.deviceCalibrations[key];if(!old||String(row[7]||'')>String(old.updatedAt||'')){memoryStore.deviceCalibrations[key]={offsets:row.slice(1,5).map(s=>{const [x,y]=String(s||'0,0').split(',').map(Number);return{x:x||0,y:y||0};}),rotation:Number(row[5])||0,samples:Number(row[6])||1,updatedAt:row[7]||''};}});
-        const remoteVisuals=(await sheetsRequest(`/values/${encodeURIComponent('AI_TinhHuong_HinhAnh!A2:H')}`)).values||[];
-        if(!Array.isArray(memoryStore.visualCases)) memoryStore.visualCases=[];
-        remoteVisuals.forEach(row=>{
-          if(!row[0]||!row[7]) return;
-          try {
-            const parsed=JSON.parse(row[7]);
-            if(!parsed||!parsed.fingerprint) return;
-            const idx=memoryStore.visualCases.findIndex(v=>v.id===row[0]);
-            if(idx<0) memoryStore.visualCases.push(parsed);
-            else if(String(parsed.updatedAt||row[6]||'')>String(memoryStore.visualCases[idx].updatedAt||'')) memoryStore.visualCases[idx]=parsed;
-          } catch(_){}
-        });
-        if(memoryStore.visualCases.length>60) memoryStore.visualCases=memoryStore.visualCases.slice(-60);
-        // Upsert theo ID/mã máy để không xóa kiến thức đã có trên bảng tính.
-        for(const rule of memoryStore.docRules||[]){const idx=remoteRules.findIndex(row=>row[0]===rule.id);if(idx>=0&&String(remoteRules[idx][5]||'')>String(rule.updatedAt||''))continue;const values=[[rule.id,rule.keywords.join(', '),rule.docLabel,rule.suffix,rule.confirmations,rule.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`${rulesTab}!A${idx+2}:F${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent(rulesTab + '!A:F')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
-        const currentDevices=(await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A2:H')}`)).values||[];
-        for(const [key,v] of Object.entries(memoryStore.deviceCalibrations||{})){const idx=currentDevices.findIndex(row=>row[0]===key);if(idx>=0&&String(currentDevices[idx][7]||'')>String(v.updatedAt||''))continue;const values=[[key,...v.offsets.map(p=>`${p.x},${p.y}`),v.rotation,v.samples,v.updatedAt]];if(idx>=0)await sheetsRequest(`/values/${encodeURIComponent(`AI_HieuChinh_ThietBi!A${idx+2}:H${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});else await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});}
-        for(const vc of memoryStore.visualCases||[]){
-          const idx=remoteVisuals.findIndex(row=>row[0]===vc.id);
-          if(idx>=0&&String(remoteVisuals[idx][6]||'')>String(vc.updatedAt||'')) continue;
-          const values=[[vc.id,vc.docType||'DOC',vc.quadAspect||0,vc.quadArea||0,vc.bestMethod||'',vc.hits||1,vc.updatedAt||'',JSON.stringify(vc)]];
-          if(idx>=0) await sheetsRequest(`/values/${encodeURIComponent(`AI_TinhHuong_HinhAnh!A${idx+2}:H${idx+2}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values})});
-          else await sheetsRequest(`/values/${encodeURIComponent('AI_TinhHuong_HinhAnh!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values})});
+        const q=JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]');
+        if(!q.length) localStorage.setItem(SHEETS_QUEUE_KEY,JSON.stringify([Date.now()]));
+      } catch(_) {}
+      if(!navigator.onLine||!validSheetsToken()||!spreadsheetId()) return;
+      if(Date.now()<sheetsCooldownUntil) return;
+      sheetsSyncDirtyPending = true;
+      clearTimeout(sheetsSyncTimer);
+      sheetsSyncTimer = setTimeout(() => {
+        if (sheetsSyncDirtyPending) syncMemorySheets(true).catch(e=>console.warn(e));
+      }, 2500);
+    }
+    async function syncMemorySheets(background=false) {
+      if(!navigator.onLine) {
+        try { localStorage.setItem(SHEETS_QUEUE_KEY,JSON.stringify([Date.now()])); } catch(_) {}
+        return;
+      }
+      if(background && Date.now() < sheetsCooldownUntil) return;
+      if(sheetsSyncInFlight) {
+        sheetsSyncDirtyPending = true;
+        return sheetsSyncInFlight;
+      }
+      clearTimeout(sheetsSyncTimer);
+      sheetsSyncDirtyPending = false;
+      sheetsSyncInFlight = (async () => {
+        try {
+          const rulesTab = getMemorySheetTabName();
+          await ensureMemorySheets();
+          const rangesQuery = [
+            rulesTab + '!A2:F',
+            'AI_HieuChinh_ThietBi!A2:H',
+            'AI_TinhHuong_HinhAnh!A2:H'
+          ].map(r => 'ranges=' + encodeURIComponent(r)).join('&');
+          const batchRes = await sheetsRequest('/values:batchGet?' + rangesQuery);
+          const valueRanges = batchRes.valueRanges || [];
+          const remoteRules = valueRanges[0]?.values || [];
+          const remoteDevices = valueRanges[1]?.values || [];
+          const remoteVisuals = valueRanges[2]?.values || [];
+
+          remoteRules.forEach(row=>{if(!row[0])return;const remote={id:row[0],keywords:(row[1]||'').split(',').map(x=>x.trim()).filter(Boolean),docLabel:row[2],suffix:row[3],sampleSetKey:row[0].split('-')[0],filename:row[3]&&row[0].split('-')[0]+'_'+row[3]+'.pdf',confirmations:Number(row[4])||1,updatedAt:row[5]||''};const i=memoryStore.docRules.findIndex(r=>r.id===remote.id);if(i<0)memoryStore.docRules.push(remote);else if(String(remote.updatedAt)>String(memoryStore.docRules[i].updatedAt))memoryStore.docRules[i]=remote;});
+          remoteDevices.forEach(row=>{const key=row[0];if(!key)return;const old=memoryStore.deviceCalibrations[key];if(!old||String(row[7]||'')>String(old.updatedAt||'')){memoryStore.deviceCalibrations[key]={offsets:row.slice(1,5).map(s=>{const [x,y]=String(s||'0,0').split(',').map(Number);return{x:x||0,y:y||0};}),rotation:Number(row[5])||0,samples:Number(row[6])||1,updatedAt:row[7]||''};}});
+          if(!Array.isArray(memoryStore.visualCases)) memoryStore.visualCases=[];
+          remoteVisuals.forEach(row=>{
+            if(!row[0]||!row[7]) return;
+            try {
+              const parsed=JSON.parse(row[7]);
+              if(!parsed||!parsed.fingerprint) return;
+              const idx=memoryStore.visualCases.findIndex(v=>v.id===row[0]);
+              if(idx<0) memoryStore.visualCases.push(parsed);
+              else if(String(parsed.updatedAt||row[6]||'')>String(memoryStore.visualCases[idx].updatedAt||'')) memoryStore.visualCases[idx]=parsed;
+            } catch(_){}
+          });
+          if(memoryStore.visualCases.length>60) memoryStore.visualCases=memoryStore.visualCases.slice(-60);
+
+          const batchUpdateData = [];
+          const rulesToAppend = [];
+          const devicesToAppend = [];
+          const visualsToAppend = [];
+
+          for(const rule of memoryStore.docRules||[]){
+            const idx=remoteRules.findIndex(row=>row[0]===rule.id);
+            const remoteTs = idx>=0 ? String(remoteRules[idx][5]||'') : '';
+            const localTs = String(rule.updatedAt||'');
+            if(idx>=0 && remoteTs >= localTs) continue;
+            const values=[[rule.id,(rule.keywords||[]).join(', '),rule.docLabel||'',rule.suffix||'',rule.confirmations||1,localTs]];
+            if(idx>=0) batchUpdateData.push({range:`${rulesTab}!A${idx+2}:F${idx+2}`,values});
+            else rulesToAppend.push(values[0]);
+          }
+          for(const [key,v] of Object.entries(memoryStore.deviceCalibrations||{})){
+            const idx=remoteDevices.findIndex(row=>row[0]===key);
+            const remoteTs = idx>=0 ? String(remoteDevices[idx][7]||'') : '';
+            const localTs = String(v.updatedAt||'');
+            if(idx>=0 && remoteTs >= localTs) continue;
+            const values=[[key,...(v.offsets||[]).map(p=>`${p.x},${p.y}`),v.rotation||0,v.samples||1,localTs]];
+            if(idx>=0) batchUpdateData.push({range:`AI_HieuChinh_ThietBi!A${idx+2}:H${idx+2}`,values});
+            else devicesToAppend.push(values[0]);
+          }
+          for(const vc of memoryStore.visualCases||[]){
+            const idx=remoteVisuals.findIndex(row=>row[0]===vc.id);
+            const remoteTs = idx>=0 ? String(remoteVisuals[idx][6]||'') : '';
+            const localTs = String(vc.updatedAt||'');
+            if(idx>=0 && remoteTs >= localTs) continue;
+            const values=[[vc.id,vc.docType||'DOC',vc.quadAspect||0,vc.quadArea||0,vc.bestMethod||'',vc.hits||1,localTs,JSON.stringify(vc)]];
+            if(idx>=0) batchUpdateData.push({range:`AI_TinhHuong_HinhAnh!A${idx+2}:H${idx+2}`,values});
+            else visualsToAppend.push(values[0]);
+          }
+
+          if(batchUpdateData.length) {
+            await sheetsRequest('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:batchUpdateData})});
+          }
+          if(rulesToAppend.length) {
+            await sheetsRequest(`/values/${encodeURIComponent(rulesTab + '!A:F')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values:rulesToAppend})});
+          }
+          if(devicesToAppend.length) {
+            await sheetsRequest(`/values/${encodeURIComponent('AI_HieuChinh_ThietBi!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values:devicesToAppend})});
+          }
+          if(visualsToAppend.length) {
+            await sheetsRequest(`/values/${encodeURIComponent('AI_TinhHuong_HinhAnh!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values:visualsToAppend})});
+          }
+
+          localStorage.removeItem(SHEETS_QUEUE_KEY);
+          localStorage.setItem(MEMORY_KEY,JSON.stringify(memoryStore));
+          setSheetsStatusBadge('☁️ Đã đồng bộ Sheets','ok');
+          renderMemorySummary();
+        } catch(err) {
+          if(err && err.status === 429) {
+            sheetsCooldownUntil = Date.now() + 65000;
+            setSheetsStatusBadge('⏳ Tạm nghỉ 1 phút (429)','err');
+            clearTimeout(sheetsSyncTimer);
+            sheetsSyncTimer = setTimeout(() => {
+              if (navigator.onLine && validSheetsToken() && spreadsheetId()) {
+                syncMemorySheets(true).catch(e=>console.warn(e));
+              }
+            }, 66000);
+          }
+          if(!background) throw err;
+          console.warn(err);
+        } finally {
+          sheetsSyncInFlight = null;
+          if(sheetsSyncDirtyPending && Date.now() >= sheetsCooldownUntil) {
+            queueSheetsSync();
+          }
         }
-        localStorage.removeItem(SHEETS_QUEUE_KEY);localStorage.setItem(MEMORY_KEY,JSON.stringify(memoryStore));setSheetsStatusBadge('☁️ Đã đồng bộ Sheets','ok');renderMemorySummary();
-      } catch(err) { if(!background)throw err; console.warn(err); }
+      })();
+      return sheetsSyncInFlight;
     }
 
     let settingsDirty = false;
@@ -2988,7 +3100,7 @@
       const small = document.createElement('canvas');
       small.width = w;
       small.height = h;
-      const sCtx = small.getContext('2d');
+      const sCtx = small.getContext('2d', { willReadFrequently: true });
       sCtx.drawImage(srcCanvas, 0, 0, w, h);
       const data = sCtx.getImageData(0, 0, w, h).data;
 
@@ -3335,13 +3447,13 @@
         } catch (error) { console.warn('OpenCV perspective warp failed; using canvas fallback.', error); }
       }
 
-      const srcCtx = srcCanvas.getContext('2d');
+      const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
       const srcData = srcCtx.getImageData(0, 0, sw, sh).data;
 
       const dstCanvas = document.createElement('canvas');
       dstCanvas.width = dstW;
       dstCanvas.height = dstH;
-      const dstCtx = dstCanvas.getContext('2d');
+      const dstCtx = dstCanvas.getContext('2d', { willReadFrequently: true });
       const dstImg = dstCtx.createImageData(dstW, dstH);
       const dstData = dstImg.data;
 
@@ -3401,7 +3513,7 @@
       const dst = document.createElement('canvas');
       dst.width = Math.max(20, w);
       dst.height = Math.max(20, h);
-      dst.getContext('2d').drawImage(srcCanvas, x, y, dst.width, dst.height, 0, 0, dst.width, dst.height);
+      dst.getContext('2d', { willReadFrequently: true }).drawImage(srcCanvas, x, y, dst.width, dst.height, 0, 0, dst.width, dst.height);
       return dst;
     }
 
@@ -3525,7 +3637,7 @@
         }
 
         const workCanvas = document.createElement('canvas');
-        const workCtx = workCanvas.getContext('2d');
+        const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
 
         for (let i = 0; i < appState.pages.length; i++) {
           const page = appState.pages[i];
@@ -3573,7 +3685,7 @@
           const finalCanvas = document.createElement('canvas');
           finalCanvas.width = resultCanvas.width;
           finalCanvas.height = resultCanvas.height;
-          const finalCtx = finalCanvas.getContext('2d');
+          const finalCtx = finalCanvas.getContext('2d', { willReadFrequently: true });
 
           if (useEnhance) {
             finalCtx.filter = 'contrast(1.06) brightness(1.02)';
@@ -3853,7 +3965,7 @@
       rotatedSourceCanvas = document.createElement('canvas');
       rotatedSourceCanvas.width = bw;
       rotatedSourceCanvas.height = bh;
-      const rCtx = rotatedSourceCanvas.getContext('2d');
+      const rCtx = rotatedSourceCanvas.getContext('2d', { willReadFrequently: true });
       rCtx.translate(bw / 2, bh / 2);
       rCtx.rotate((rot * Math.PI) / 180);
       rCtx.drawImage(modalRawImg, -modalRawImg.naturalWidth / 2, -modalRawImg.naturalHeight / 2);

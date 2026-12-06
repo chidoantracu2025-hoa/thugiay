@@ -159,15 +159,15 @@
     if (sourceCanvas.getContext) probe = sourceCanvas;
     else if (typeof OffscreenCanvas !== 'undefined') {
       probe = new OffscreenCanvas(width, height);
-      probe.getContext('2d').drawImage(sourceCanvas, 0, 0, width, height);
+      probe.getContext('2d', { willReadFrequently: true }).drawImage(sourceCanvas, 0, 0, width, height);
     } else if (typeof document !== 'undefined') {
       probe = document.createElement('canvas'); probe.width = width; probe.height = height;
-      probe.getContext('2d').drawImage(sourceCanvas, 0, 0, width, height);
+      probe.getContext('2d', { willReadFrequently: true }).drawImage(sourceCanvas, 0, 0, width, height);
     } else return null;
     if (probe === sourceCanvas && scale < 1) {
       const resized = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : document.createElement('canvas');
       resized.width = width; resized.height = height;
-      resized.getContext('2d').drawImage(sourceCanvas, 0, 0, width, height); probe = resized;
+      resized.getContext('2d', { willReadFrequently: true }).drawImage(sourceCanvas, 0, 0, width, height); probe = resized;
     }
     const pixels = probe.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;
     const px = page.x * scale, py = page.y * scale, pw = page.width * scale, ph = page.height * scale;
