@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VET & FEED ERP v2.60 Pro - Thú Y & Thức Ăn Chăn Nuôi</title>
+  <title>VET & FEED ERP v2.61 Pro - Thú Y & Thức Ăn Chăn Nuôi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -421,7 +421,7 @@
       <div class="min-w-0">
         <div class="flex items-center space-x-1.5">
           <h1 class="font-bold text-xs lg:text-sm tracking-tight truncate">VET & FEED ERP</h1>
-          <span class="inline-block px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/25 text-blue-200 border border-blue-400/40 rounded-full shrink-0">v2.60</span>
+          <span class="inline-block px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/25 text-blue-200 border border-blue-400/40 rounded-full shrink-0">v2.61</span>
         </div>
         <p class="hidden md:block text-[11px] text-slate-400 truncate">Thức ăn chăn nuôi • Thuốc thú y • Lô FEFO • Công nợ & Sổ quỹ</p>
       </div>
@@ -504,7 +504,7 @@
       <div class="lg:hidden h-14 px-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center space-x-2">
           <span class="text-lg">⚡</span>
-          <span class="font-bold text-sm">DANH MỤC QUẢN LÝ <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-500/30 text-blue-200 border border-blue-400/40 rounded-full">v2.60</span></span>
+          <span class="font-bold text-sm">DANH MỤC QUẢN LÝ <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-500/30 text-blue-200 border border-blue-400/40 rounded-full">v2.61</span></span>
         </div>
         <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
@@ -2690,7 +2690,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl text-xs max-h-[90dvh] flex flex-col my-auto">
       <div class="flex justify-between items-center border-b border-slate-200 pb-2.5 shrink-0">
-        <h3 class="font-bold text-sm text-slate-800">⚙️ Cấu Hình Đồng Bộ 2 Chiều Google Sheets (Code.gs v2.60)</h3>
+        <h3 class="font-bold text-sm text-slate-800">⚙️ Cấu Hình Đồng Bộ 2 Chiều Google Sheets (Code.gs v2.61)</h3>
         <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-base">✕</button>
       </div>
 
@@ -4399,11 +4399,25 @@
                 </button>
               </div>
             ` : `
-              <div class="pt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                <span>Lô xuất (MaLo):</span>
-                <select onchange="onCartBatchSelect(${idx}, this.value)" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">
-                  ${batchOpts}
-                </select>
+              <div class="pt-1 space-y-1 text-[11px] text-slate-500">
+                <div class="flex items-center justify-between gap-2">
+                  <span>Lô xuất (FEFO):</span>
+                  <select onchange="onCartBatchSelect(${idx}, this.value); renderPosCart();" class="px-2 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">
+                    <option value="" ${!item.MaLo ? "selected" : ""}>Tự động tách lô FEFO (Gần HSD trước)</option>
+                    ${batchesForSp.map(b => `<option value="${b.MaLo}" ${String(item.MaLo) === String(b.MaLo) ? "selected" : ""}>${b.MaLo} (HSD: ${String(b.HanSuDung).slice(0,10)} | Tồn: ${b.TonLo})</option>`).join("")}
+                  </select>
+                </div>
+                ${(() => {
+                  if (!item.MaLo && batchesForSp.length > 0) {
+                    const plan = allocateFefoBatchesForSale(item.MaSP, Number(item.SoLuong) || 0, "");
+                    if (plan.allocations.length > 1) {
+                      return `<div class="px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[10px] text-blue-900 font-medium">
+                        ⚡ Tự động tách ${plan.allocations.length} lô FEFO: ${plan.allocations.map(a => `<b>${a.maLo}</b> xuất <b>${a.takeQty}</b> (còn ${Math.max(0, Math.round((a.availableTon - a.takeQty)*1000)/1000)})`).join(" → ")}
+                      </div>`;
+                    }
+                  }
+                  return "";
+                })()}
               </div>
             `}
           </div>
@@ -4620,7 +4634,69 @@
       }
     }
 
-    function submitPosTransaction(shouldPrint = false) {
+        function getSortedFefoBatchesForProduct(maSP) {
+      const batches = (DB.LO_KHO || []).filter(l => {
+        if (String(l.MaSP || "").trim() !== String(maSP || "").trim()) return false;
+        const tonLo = l.TonLo !== undefined
+          ? Number(l.TonLo)
+          : ((Number(l.SoLuongNhap) || 0) - (Number(l.SoLuongDaXuat) || 0));
+        return tonLo > 0;
+      });
+      return batches.sort((a, b) => {
+        const da = a.HanSuDung ? new Date(String(a.HanSuDung).slice(0, 10)).getTime() : Number.POSITIVE_INFINITY;
+        const db = b.HanSuDung ? new Date(String(b.HanSuDung).slice(0, 10)).getTime() : Number.POSITIVE_INFINITY;
+        const ta = isNaN(da) ? Number.POSITIVE_INFINITY : da;
+        const tb = isNaN(db) ? Number.POSITIVE_INFINITY : db;
+        if (ta !== tb) return ta - tb;
+        return String(a.NgayNhap || "").localeCompare(String(b.NgayNhap || ""));
+      });
+    }
+
+    function allocateFefoBatchesForSale(maSP, requestedQty, preferredMaLo = "") {
+      const qtyNeed = Math.max(0, Number(requestedQty) || 0);
+      const sortedBatches = getSortedFefoBatchesForProduct(maSP);
+      if (qtyNeed <= 0 || sortedBatches.length === 0) {
+        return { allocations: [], remainingUnallocated: qtyNeed };
+      }
+
+      const ordered = [...sortedBatches];
+      if (preferredMaLo) {
+        const idxPref = ordered.findIndex(b => String(b.MaLo) === String(preferredMaLo));
+        if (idxPref > 0) {
+          const [prefItem] = ordered.splice(idxPref, 1);
+          ordered.unshift(prefItem);
+        }
+      }
+
+      let leftToTake = qtyNeed;
+      const allocations = [];
+      for (const b of ordered) {
+        if (leftToTake <= 0.00001) break;
+        const avail = b.TonLo !== undefined
+          ? Number(b.TonLo)
+          : ((Number(b.SoLuongNhap) || 0) - (Number(b.SoLuongDaXuat) || 0));
+        if (avail <= 0) continue;
+        const take = Math.min(avail, leftToTake);
+        const roundedTake = Math.round(take * 1000) / 1000;
+        if (roundedTake > 0) {
+          allocations.push({
+            batch: b,
+            maLo: String(b.MaLo),
+            hanSuDung: String(b.HanSuDung || "").slice(0, 10),
+            availableTon: avail,
+            takeQty: roundedTake
+          });
+          leftToTake = Math.round((leftToTake - roundedTake) * 1000) / 1000;
+        }
+      }
+
+      return {
+        allocations: allocations,
+        remainingUnallocated: Math.max(0, Math.round(leftToTake * 1000) / 1000)
+      };
+    }
+
+function submitPosTransaction(shouldPrint = false) {
       if (posCart.length === 0) {
         showToast("Giỏ hàng đang trống!", true);
         return;
@@ -4679,7 +4755,11 @@
       const heSoChieu = loaiGD === "NHAP" ? 1 : -1;
       const usedBatchCodesInTx = new Set();
       posCart.forEach(item => {
-        let maLo = "";
+        const sp = DB.SANPHAM.find(s => String(s.MaSP) === String(item.MaSP));
+        const itemQty = Number(item.SoLuong) || 0;
+        const itemPrice = Number(item.DonGiaBan) || 0;
+        const itemCost = Number(item.GiaVonDonVi) || 0;
+
         if (loaiGD === "NHAP") {
           let cand = String(item.MaLo || "").trim();
           if (!cand || usedBatchCodesInTx.has(cand.toUpperCase())) {
@@ -4688,53 +4768,121 @@
           usedBatchCodesInTx.add(cand.toUpperCase());
           commitSequenceCounterToSheet("LO", cand);
           item.MaLo = cand;
-          maLo = cand;
-        } else {
-          maLo = item.MaLo || "";
-        }
 
-        const ctRecord = {
-          MaCTGD: "CT_" + Math.random().toString(36).slice(2, 8),
-          MaGD: maGD,
-          MaSP: item.MaSP,
-          TenSP: item.TenSP || "",
-          MaLo: maLo,
-          DonViTinh: item.DonViTinh,
-          SoLuong: item.SoLuong,
-          HeSoChieu: heSoChieu,
-          DonGiaBan: item.DonGiaBan,
-          GiaVonDonVi: item.GiaVonDonVi,
-          ThanhTienBan: item.SoLuong * item.DonGiaBan,
-          ThanhTienVon: item.SoLuong * item.GiaVonDonVi,
-          HanSuDung: item.HanSuDung
-        };
-        DB.GIAODICH_CHITIET.push(ctRecord);
+          const ctRecord = {
+            MaCTGD: "CT_" + Math.random().toString(36).slice(2, 8),
+            MaGD: maGD,
+            MaSP: item.MaSP,
+            TenSP: item.TenSP || "",
+            MaLo: cand,
+            DonViTinh: item.DonViTinh,
+            SoLuong: itemQty,
+            HeSoChieu: heSoChieu,
+            DonGiaBan: itemPrice,
+            GiaVonDonVi: itemCost,
+            ThanhTienBan: itemQty * itemPrice,
+            ThanhTienVon: itemQty * itemCost,
+            HanSuDung: item.HanSuDung
+          };
+          DB.GIAODICH_CHITIET.push(ctRecord);
 
-        const sp = DB.SANPHAM.find(s => String(s.MaSP) === String(item.MaSP));
-        if (sp) {
-          sp.TonKhoHienTai = (Number(sp.TonKhoHienTai) || 0) + (item.SoLuong * heSoChieu);
-          if (loaiGD === "NHAP" && item.DonGiaBan > 0) sp.GiaNhap = item.DonGiaBan;
-        }
+          if (sp) {
+            sp.TonKhoHienTai = (Number(sp.TonKhoHienTai) || 0) + (itemQty * heSoChieu);
+            if (itemPrice > 0) sp.GiaNhap = itemPrice;
+          }
 
-        if (loaiGD === "NHAP") {
           DB.LO_KHO.unshift({
-            MaLo: maLo,
+            MaLo: cand,
             MaSP: item.MaSP,
             MaGD_Nhap: maGD,
             NgayNhap: ngayGD.slice(0, 10),
             HanSuDung: item.HanSuDung,
-            GiaNhapLo: item.DonGiaBan,
-            SoLuongNhap: item.SoLuong,
+            GiaNhapLo: itemPrice,
+            SoLuongNhap: itemQty,
             SoLuongDaXuat: 0,
-            TonLo: item.SoLuong,
+            TonLo: itemQty,
             TrangThaiLo: "Còn hàng"
           });
-        } else if (maLo) {
-          const loObj = (DB.LO_KHO || []).find(l => String(l.MaLo) === String(maLo));
-          if (loObj) {
-            loObj.SoLuongDaXuat = (Number(loObj.SoLuongDaXuat) || 0) + Number(item.SoLuong);
-            loObj.TonLo = (Number(loObj.SoLuongNhap) || 0) - loObj.SoLuongDaXuat;
-            loObj.TrangThaiLo = loObj.TonLo <= 0 ? "Hết hàng" : "Còn hàng";
+        } else {
+          // Xuất hàng: nếu không chọn cố định 1 lô cụ thể (item.MaLo rỗng), tự động phân bổ theo FEFO (lô gần HSD nhất trước, phần còn lại sang lô HSD tiếp theo)
+          const pinnedLo = String(item.MaLo || "").trim();
+          const fefoPlan = !pinnedLo ? allocateFefoBatchesForSale(item.MaSP, itemQty, "") : null;
+
+          if (fefoPlan && fefoPlan.allocations.length > 0) {
+            fefoPlan.allocations.forEach(alloc => {
+              const b = alloc.batch;
+              const takeQty = alloc.takeQty;
+              const unitCost = Number(b.GiaNhapLo) > 0 ? Number(b.GiaNhapLo) : itemCost;
+              const ctRecord = {
+                MaCTGD: "CT_" + Math.random().toString(36).slice(2, 8),
+                MaGD: maGD,
+                MaSP: item.MaSP,
+                TenSP: item.TenSP || "",
+                MaLo: alloc.maLo,
+                DonViTinh: item.DonViTinh,
+                SoLuong: takeQty,
+                HeSoChieu: heSoChieu,
+                DonGiaBan: itemPrice,
+                GiaVonDonVi: unitCost,
+                ThanhTienBan: takeQty * itemPrice,
+                ThanhTienVon: takeQty * unitCost,
+                HanSuDung: alloc.hanSuDung || item.HanSuDung
+              };
+              DB.GIAODICH_CHITIET.push(ctRecord);
+
+              b.SoLuongDaXuat = Math.round(((Number(b.SoLuongDaXuat) || 0) + takeQty) * 1000) / 1000;
+              b.TonLo = Math.round(((Number(b.SoLuongNhap) || 0) - b.SoLuongDaXuat) * 1000) / 1000;
+              b.TrangThaiLo = b.TonLo <= 0 ? "Hết hàng" : "Còn hàng";
+            });
+
+            if (fefoPlan.remainingUnallocated > 0.00001) {
+              const remQty = fefoPlan.remainingUnallocated;
+              DB.GIAODICH_CHITIET.push({
+                MaCTGD: "CT_" + Math.random().toString(36).slice(2, 8),
+                MaGD: maGD,
+                MaSP: item.MaSP,
+                TenSP: item.TenSP || "",
+                MaLo: "",
+                DonViTinh: item.DonViTinh,
+                SoLuong: remQty,
+                HeSoChieu: heSoChieu,
+                DonGiaBan: itemPrice,
+                GiaVonDonVi: itemCost,
+                ThanhTienBan: remQty * itemPrice,
+                ThanhTienVon: remQty * itemCost,
+                HanSuDung: item.HanSuDung
+              });
+            }
+          } else {
+            const ctRecord = {
+              MaCTGD: "CT_" + Math.random().toString(36).slice(2, 8),
+              MaGD: maGD,
+              MaSP: item.MaSP,
+              TenSP: item.TenSP || "",
+              MaLo: pinnedLo,
+              DonViTinh: item.DonViTinh,
+              SoLuong: itemQty,
+              HeSoChieu: heSoChieu,
+              DonGiaBan: itemPrice,
+              GiaVonDonVi: itemCost,
+              ThanhTienBan: itemQty * itemPrice,
+              ThanhTienVon: itemQty * itemCost,
+              HanSuDung: item.HanSuDung
+            };
+            DB.GIAODICH_CHITIET.push(ctRecord);
+
+            if (pinnedLo) {
+              const loObj = (DB.LO_KHO || []).find(l => String(l.MaLo) === pinnedLo);
+              if (loObj) {
+                loObj.SoLuongDaXuat = Math.round(((Number(loObj.SoLuongDaXuat) || 0) + itemQty) * 1000) / 1000;
+                loObj.TonLo = Math.round(((Number(loObj.SoLuongNhap) || 0) - loObj.SoLuongDaXuat) * 1000) / 1000;
+                loObj.TrangThaiLo = loObj.TonLo <= 0 ? "Hết hàng" : "Còn hàng";
+              }
+            }
+          }
+
+          if (sp) {
+            sp.TonKhoHienTai = Math.round(((Number(sp.TonKhoHienTai) || 0) + (itemQty * heSoChieu)) * 1000) / 1000;
           }
         }
       });
