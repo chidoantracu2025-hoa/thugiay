@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VET & FEED ERP v2.61 Pro - Thú Y & Thức Ăn Chăn Nuôi</title>
+  <title>VET & FEED ERP v2.62 Pro - Thú Y & Thức Ăn Chăn Nuôi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -421,7 +421,7 @@
       <div class="min-w-0">
         <div class="flex items-center space-x-1.5">
           <h1 class="font-bold text-xs lg:text-sm tracking-tight truncate">VET & FEED ERP</h1>
-          <span class="inline-block px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/25 text-blue-200 border border-blue-400/40 rounded-full shrink-0">v2.61</span>
+          <span class="inline-block px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/25 text-blue-200 border border-blue-400/40 rounded-full shrink-0">v2.62</span>
         </div>
         <p class="hidden md:block text-[11px] text-slate-400 truncate">Thức ăn chăn nuôi • Thuốc thú y • Lô FEFO • Công nợ & Sổ quỹ</p>
       </div>
@@ -504,7 +504,7 @@
       <div class="lg:hidden h-14 px-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center space-x-2">
           <span class="text-lg">⚡</span>
-          <span class="font-bold text-sm">DANH MỤC QUẢN LÝ <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-500/30 text-blue-200 border border-blue-400/40 rounded-full">v2.61</span></span>
+          <span class="font-bold text-sm">DANH MỤC QUẢN LÝ <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-blue-500/30 text-blue-200 border border-blue-400/40 rounded-full">v2.62</span></span>
         </div>
         <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
@@ -2690,7 +2690,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl text-xs max-h-[90dvh] flex flex-col my-auto">
       <div class="flex justify-between items-center border-b border-slate-200 pb-2.5 shrink-0">
-        <h3 class="font-bold text-sm text-slate-800">⚙️ Cấu Hình Đồng Bộ 2 Chiều Google Sheets (Code.gs v2.61)</h3>
+        <h3 class="font-bold text-sm text-slate-800">⚙️ Cấu Hình Đồng Bộ 2 Chiều Google Sheets (Code.gs v2.62)</h3>
         <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-base">✕</button>
       </div>
 
@@ -4302,8 +4302,8 @@
         if (existing) {
           existing.SoLuong += 1;
         } else {
-          // Tìm lô có hạn sử dụng gần nhất (FEFO)
-          const availLo = (DB.LO_KHO || []).find(l => String(l.MaSP) === String(maSP) && Number(l.TonLo) > 0);
+          // Mặc định để MaLo = "" (Chế độ Tự động tách lô FEFO: lô gần HSD nhất xuất trước, phần dư chuyển sang lô HSD kế tiếp)
+          const firstFefoLo = getSortedFefoBatchesForProduct(maSP)[0];
           posCart.push({
             MaSP: sp.MaSP,
             TenSP: sp.TenSP,
@@ -4312,9 +4312,9 @@
             QuyCachKg: Number(sp.QuyCachKg) || 0,
             SoLuong: 1,
             DonGiaBan: defaultPrice,
-            GiaVonDonVi: Number(sp.GiaNhap) || 0,
-            MaLo: availLo ? availLo.MaLo : "",
-            HanSuDung: availLo ? availLo.HanSuDung : "2027-12-31"
+            GiaVonDonVi: firstFefoLo && Number(firstFefoLo.GiaNhapLo) > 0 ? Number(firstFefoLo.GiaNhapLo) : (Number(sp.GiaNhap) || 0),
+            MaLo: "",
+            HanSuDung: firstFefoLo ? String(firstFefoLo.HanSuDung || "").slice(0, 10) : "2027-12-31"
           });
         }
       }
@@ -4341,7 +4341,7 @@
 
       container.innerHTML = posCart.map((item, idx) => {
         const lineTotal = (Number(item.SoLuong) || 0) * (Number(item.DonGiaBan) || 0);
-        const batchesForSp = (DB.LO_KHO || []).filter(l => String(l.MaSP) === String(item.MaSP) && Number(l.TonLo) > 0);
+        const batchesForSp = getSortedFefoBatchesForProduct(item.MaSP);
         const batchOpts = `<option value="">Tự chọn lô FEFO</option>` +
           batchesForSp.map(b => `<option value="${b.MaLo}" ${String(item.MaLo) === String(b.MaLo) ? "selected" : ""}>${b.MaLo} (HSD: ${String(b.HanSuDung).slice(0,10)} | Tồn: ${b.TonLo})</option>`).join("");
 
@@ -4410,9 +4410,15 @@
                 ${(() => {
                   if (!item.MaLo && batchesForSp.length > 0) {
                     const plan = allocateFefoBatchesForSale(item.MaSP, Number(item.SoLuong) || 0, "");
-                    if (plan.allocations.length > 1) {
+                    if (plan.allocations.length > 0) {
+                      const prefixText = plan.allocations.length > 1
+                        ? `⚡ Tự động tách ${plan.allocations.length} lô FEFO:`
+                        : `✅ Xuất theo FEFO:`;
+                      const warnShort = plan.remainingUnallocated > 0
+                        ? ` <span class="text-rose-700 font-bold">(Thiếu ${plan.remainingUnallocated} chưa có lô)</span>`
+                        : "";
                       return `<div class="px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[10px] text-blue-900 font-medium">
-                        ⚡ Tự động tách ${plan.allocations.length} lô FEFO: ${plan.allocations.map(a => `<b>${a.maLo}</b> xuất <b>${a.takeQty}</b> (còn ${Math.max(0, Math.round((a.availableTon - a.takeQty)*1000)/1000)})`).join(" → ")}
+                        ${prefixText} ${plan.allocations.map(a => `<b>${a.maLo}</b> (HSD: ${a.hanSuDung || "-"}) xuất <b>${a.takeQty}</b> (còn ${Math.max(0, Math.round((a.availableTon - a.takeQty)*1000)/1000)})`).join(" → ")}${warnShort}
                       </div>`;
                     }
                   }
@@ -4754,6 +4760,7 @@ function submitPosTransaction(shouldPrint = false) {
 
       const heSoChieu = loaiGD === "NHAP" ? 1 : -1;
       const usedBatchCodesInTx = new Set();
+      const createdDetailRows = [];
       posCart.forEach(item => {
         const sp = DB.SANPHAM.find(s => String(s.MaSP) === String(item.MaSP));
         const itemQty = Number(item.SoLuong) || 0;
@@ -4785,6 +4792,7 @@ function submitPosTransaction(shouldPrint = false) {
             HanSuDung: item.HanSuDung
           };
           DB.GIAODICH_CHITIET.push(ctRecord);
+          createdDetailRows.push(ctRecord);
 
           if (sp) {
             sp.TonKhoHienTai = (Number(sp.TonKhoHienTai) || 0) + (itemQty * heSoChieu);
@@ -4829,6 +4837,7 @@ function submitPosTransaction(shouldPrint = false) {
                 HanSuDung: alloc.hanSuDung || item.HanSuDung
               };
               DB.GIAODICH_CHITIET.push(ctRecord);
+              createdDetailRows.push(ctRecord);
 
               b.SoLuongDaXuat = Math.round(((Number(b.SoLuongDaXuat) || 0) + takeQty) * 1000) / 1000;
               b.TonLo = Math.round(((Number(b.SoLuongNhap) || 0) - b.SoLuongDaXuat) * 1000) / 1000;
@@ -4837,7 +4846,7 @@ function submitPosTransaction(shouldPrint = false) {
 
             if (fefoPlan.remainingUnallocated > 0.00001) {
               const remQty = fefoPlan.remainingUnallocated;
-              DB.GIAODICH_CHITIET.push({
+              const remCt = {
                 MaCTGD: "CT_" + Math.random().toString(36).slice(2, 8),
                 MaGD: maGD,
                 MaSP: item.MaSP,
@@ -4851,7 +4860,9 @@ function submitPosTransaction(shouldPrint = false) {
                 ThanhTienBan: remQty * itemPrice,
                 ThanhTienVon: remQty * itemCost,
                 HanSuDung: item.HanSuDung
-              });
+              };
+              DB.GIAODICH_CHITIET.push(remCt);
+              createdDetailRows.push(remCt);
             }
           } else {
             const ctRecord = {
@@ -4870,6 +4881,7 @@ function submitPosTransaction(shouldPrint = false) {
               HanSuDung: item.HanSuDung
             };
             DB.GIAODICH_CHITIET.push(ctRecord);
+            createdDetailRows.push(ctRecord);
 
             if (pinnedLo) {
               const loObj = (DB.LO_KHO || []).find(l => String(l.MaLo) === pinnedLo);
@@ -4935,20 +4947,24 @@ function submitPosTransaction(shouldPrint = false) {
         }
       }
 
+      const actualCostTotal = createdDetailRows.reduce((s, r) => s + (Number(r.ThanhTienVon) || 0), 0);
+      headerRecord.TongGiaVon = actualCostTotal;
+      headerRecord.LoiNhuanDon = loaiGD === "XUAT" ? (thanhToanThucTe - actualCostTotal) : 0;
+
       const autoSign = document.getElementById("cartAutoSignCheckbox")?.checked;
       if (autoSign) {
         const signerName = (document.getElementById("cartSignerNameInput")?.value || "Cửa Hàng Thanh Hải 3").trim();
-        applyDigitalSignatureSync(headerRecord, posCart, signerName, "Chủ cửa hàng", "");
+        applyDigitalSignatureSync(headerRecord, createdDetailRows, signerName, "Chủ cửa hàng", "");
       }
 
       enqueueCloudAction({
         action: "saveTransaction",
         header: headerRecord,
-        items: posCart
+        items: createdDetailRows
       });
 
       if (shouldPrint) {
-        printInvoiceByData(headerRecord, posCart);
+        printInvoiceByData(headerRecord, createdDetailRows);
       }
 
       recordSystemAuditLog("LUU_GIAO_DICH", "GIAODICH", maGD,
@@ -8278,15 +8294,26 @@ function submitPosTransaction(shouldPrint = false) {
       const footer = meta.footer || savedMeta.footer;
       const pName = getPartnerName(header.MaDoiTac);
 
-      const rows = items.map((it, idx) => `
+      const rows = items.map((it, idx) => {
+        const maLoStr = String(it.MaLo || "").trim();
+        let hsdStr = String(it.HanSuDung || "").trim().slice(0, 10);
+        if (maLoStr && !hsdStr) {
+          const loRef = (DB.LO_KHO || []).find(l => String(l.MaLo) === maLoStr);
+          if (loRef && loRef.HanSuDung) hsdStr = String(loRef.HanSuDung).slice(0, 10);
+        }
+        const batchSubLine = maLoStr
+          ? `<div style="font-size:9.5pt;font-weight:normal;color:#334155;margin-top:2px">Lô xuất: <b>${maLoStr}</b>${hsdStr ? ` • HSD: <b>${hsdStr}</b>` : ""}</div>`
+          : "";
+        return `
         <tr>
           <td style="border:1px solid #333;padding:6px;text-align:center">${idx + 1}</td>
-          <td style="border:1px solid #333;padding:6px;font-weight:bold">${it.TenSP}</td>
-          <td style="border:1px solid #333;padding:6px;text-align:center">${it.SoLuong}</td>
+          <td style="border:1px solid #333;padding:6px;font-weight:bold">${it.TenSP}${batchSubLine}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center">${Math.abs(Number(it.SoLuong) || 0)}</td>
           <td style="border:1px solid #333;padding:6px;text-align:right">${formatVND(it.DonGiaBan)}</td>
-          <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:bold">${formatVND(it.SoLuong * it.DonGiaBan)}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:bold">${formatVND(Math.abs(Number(it.SoLuong) || 0) * (Number(it.DonGiaBan) || 0))}</td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
 
       return `
         <div style="font-family:'Times New Roman',serif;color:#000;line-height:1.4">
@@ -8478,8 +8505,12 @@ function submitPosTransaction(shouldPrint = false) {
       if (!gd) return;
       const items = (DB.GIAODICH_CHITIET || []).filter(c => String(c.MaGD) === String(maGD)).map(c => {
         const sp = (DB.SANPHAM || []).find(s => String(s.MaSP) === String(c.MaSP)) || {};
+        const loRef = c.MaLo ? (DB.LO_KHO || []).find(l => String(l.MaLo) === String(c.MaLo)) : null;
         return {
+          MaSP: c.MaSP,
           TenSP: c.TenSP || sp.TenSP || c.MaSP,
+          MaLo: c.MaLo || "",
+          HanSuDung: c.HanSuDung || (loRef ? loRef.HanSuDung : ""),
           SoLuong: Math.abs(Number(c.SoLuong) || 1),
           DonGiaBan: Number(c.DonGiaBan || c.DonGia) || 0
         };
