@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Document Agent Pro V1.1.1 - Smart AI 4-Corner Detection &amp; Google Drive/Sheets</title>
+  <title>AI Document Agent Pro V1.1.2 - Smart AI 4-Corner Detection, OCR Zones &amp; Google Drive/Sheets</title>
   <!-- Thư viện PDF-Lib tạo file PDF chuẩn trực tiếp trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <!-- Tesseract.js v5 (WASM Offline OCR tiếng Việt) -->
@@ -728,7 +728,7 @@
     .dirty-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(217,119,6,.18);color:#fcd34d;border:1px solid rgba(251,191,36,.45);display:none}
     .dirty-pill.show{display:inline-flex}
     .memory-list{max-height:180px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.6;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
-    /* Lightbox phóng to kiểm tra ảnh sau khi cắt 4 góc (V1.1.1) */
+    /* Lightbox phóng to kiểm tra ảnh sau khi cắt 4 góc (V1.1.2) */
     .zoom-modal .modal-box{max-width:96vw;width:1120px;height:92vh;max-height:92vh}
     .zoom-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%}
     .zoom-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -736,6 +736,21 @@
     .zoom-stage{flex:1;min-height:0;width:100%;overflow:auto;background:#020617;border:1px solid #334155;border-radius:10px;display:flex;padding:14px;cursor:grab}
     .zoom-stage.dragging{cursor:grabbing}
     .zoom-stage img{display:block;margin:auto;max-width:none;height:auto;box-shadow:0 10px 35px rgba(0,0,0,.7);border-radius:4px;user-select:none;-webkit-user-drag:none}
+    /* Modal khoanh vùng OCR học đặt tên file (V1.1.2) */
+    .ocr-zone-modal .modal-box{max-width:96vw;width:1180px;height:93vh;max-height:93vh}
+    .ocr-zone-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,0.95fr);gap:14px;width:100%;height:100%;min-height:0}
+    .ocr-zone-canvas-wrap{background:#020617;border:1px solid #475569;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:auto;padding:10px;touch-action:none;user-select:none;min-height:260px}
+    .ocr-zone-canvas-wrap canvas{display:block;max-width:100%;max-height:74vh;cursor:crosshair;border-radius:4px}
+    .ocr-zone-sidebar{display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-right:2px;min-height:0}
+    .ocr-zone-card{background:#0b1120;border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+    .ocr-zone-item{background:#111827;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+    .ocr-zone-item-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .ocr-zone-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#1e293b;border:1px solid var(--border);color:#cbd5e1;font-size:11px;cursor:pointer}
+    .ocr-zone-chip:hover{background:#334155;color:#fff}
+    .ocr-zone-preview-box{background:#020617;border:1px dashed rgba(56,189,248,.45);border-radius:8px;padding:8px 10px;font-size:12px;color:#7dd3fc;word-break:break-all}
+    @media (max-width: 860px) {
+      .ocr-zone-layout{grid-template-columns:1fr;height:auto}
+    }
     @media (max-width: 640px) {
       .drive-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
       .drive-row-size { display: none; }
@@ -747,12 +762,12 @@
   <header>
     <div class="brand">
       <h1>🤖 AI Document Agent Pro</h1>
-      <span class="badge-ai">V1.1.1 • Tabbed Settings &amp; AI Memory</span>
+      <span class="badge-ai">V1.1.2 • Smart ROI OCR &amp; AI Memory</span>
     </div>
     <div class="header-actions">
     <div class="agent-status">
       <span class="dot dot-ready" id="agentDot"></span>
-      <span id="agentStatusText">AI Vision Agent V1.1.1 sẵn sàng</span>
+      <span id="agentStatusText">AI Vision Agent V1.1.2 sẵn sàng</span>
     </div>
       <button type="button" class="btn-secondary" id="btnOpenSettings">⚙️ Thiết lập &amp; Bộ nhớ AI</button>
     </div>
@@ -821,7 +836,7 @@
 
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-top">
-          <span id="progressTitle">🤖 AI Agent V1.1.1 đang xử lý...</span>
+          <span id="progressTitle">🤖 AI Agent V1.1.2 đang xử lý...</span>
           <span id="progressCount" style="color:var(--accent);">0 / 0</span>
         </div>
         <div class="progress-bar">
@@ -848,7 +863,7 @@
 
       <div class="sets-container" id="setsContainer">
         <div style="text-align:center;padding:40px 20px;color:var(--muted);">
-          Chưa có dữ liệu. Hãy vào <b>⚙️ Thiết lập &amp; Bộ nhớ AI</b> để lấy file từ Google Drive hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.1.1 tự động cắt và gom thành từng bộ PDF.
+          Chưa có dữ liệu. Hãy vào <b>⚙️ Thiết lập &amp; Bộ nhớ AI</b> để lấy file từ Google Drive hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.1.2 tự động cắt và gom thành từng bộ PDF.
         </div>
       </div>
     </section>
@@ -857,7 +872,7 @@
   <div class="modal settings-modal" id="settingsModal" aria-hidden="true">
     <div class="modal-box">
       <div class="modal-head">
-        <strong>⚙️ Thiết lập &amp; Bộ nhớ AI (V1.1.1)</strong>
+        <strong>⚙️ Thiết lập &amp; Bộ nhớ AI (V1.1.2)</strong>
         <button type="button" class="btn-secondary" id="btnCloseSettingsTop" style="padding:6px 10px;">✕ Đóng</button>
       </div>
 
@@ -1140,6 +1155,7 @@
           </div>
           <div class="zoom-controls">
             <button type="button" class="btn-secondary" id="btnZoomToggleSource">🔄 So sánh ảnh gốc</button>
+            <button type="button" class="btn-secondary" id="btnZoomOcrZone">🎯 Vùng OCR đặt tên</button>
             <button type="button" class="btn-primary" id="btnZoomEditCrop">✂️ Kéo lại 4 góc</button>
           </div>
         </div>
@@ -1150,17 +1166,86 @@
     </div>
   </div>
 
+  <!-- Modal Học Khoanh Vùng OCR Để Tự Đặt Tên File (V1.1.2) -->
+  <div class="modal ocr-zone-modal" id="ocrZoneModal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="ocrZoneModalTitle">🎯 Dạy AI chọn vùng OCR đặt tên file</strong>
+        <button type="button" class="btn-secondary" id="btnCloseOcrZoneModal" style="padding:5px 10px;">✖ Đóng</button>
+      </div>
+      <div class="modal-body" style="flex:1;min-height:0;align-items:stretch;">
+        <div class="ocr-zone-layout">
+          <div class="ocr-zone-canvas-wrap">
+            <canvas id="ocrZoneCanvas"></canvas>
+          </div>
+          <div class="ocr-zone-sidebar">
+            <div class="ocr-zone-card">
+              <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
+                <b>Hướng dẫn:</b> Kéo chuột trên ảnh bên trái để khoanh <b>1 hoặc nhiều ô chữ</b> cần đọc (VD: Họ tên, Số thửa, Mã HS). AI sẽ nhớ vị trí này và tự đọc cho các hồ sơ giống nhau sau này.
+              </div>
+              <div class="field-group">
+                <label for="ocrTemplateName">Tên mẫu biểu / ghi chú:</label>
+                <input type="text" id="ocrTemplateName" placeholder="VD: GCN mặt trong - đọc Tên &amp; Số thửa" />
+              </div>
+              <div class="field-group">
+                <label for="ocrTemplatePageOrder">Áp dụng theo thứ tự trang trong bộ:</label>
+                <select id="ocrTemplatePageOrder">
+                  <option value="page">Chỉ trang thứ N của bộ (khớp bố cục trang này)</option>
+                  <option value="0">Mọi trang có hình ảnh tương tự</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ocr-zone-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <b style="font-size:12px;color:#e2e8f0;">📌 Các vùng đã khoanh (<span id="ocrZonesCount">0</span>)</b>
+                <button type="button" class="btn-secondary" id="btnClearOcrZones" style="padding:4px 8px;font-size:11px;">🗑 Xóa các khung</button>
+              </div>
+              <div id="ocrZonesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <div class="ocr-zone-card">
+              <div class="field-group">
+                <label for="ocrNamePattern">Công thức đặt tên file PDF đầu ra:</label>
+                <input type="text" id="ocrNamePattern" value="{setKey}_{1}.pdf" />
+              </div>
+              <div id="ocrPatternChips" style="display:flex;flex-wrap:wrap;gap:5px;">
+                <button type="button" class="ocr-zone-chip" data-token="{setKey}">+{setKey}</button>
+                <button type="button" class="ocr-zone-chip" data-token="{docType}">+{docType}</button>
+                <button type="button" class="ocr-zone-chip" data-token="{1}">+{1}</button>
+                <button type="button" class="ocr-zone-chip" data-token="{2}">+{2}</button>
+              </div>
+              <div class="ocr-zone-preview-box">
+                <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">Xem trước tên file sau OCR:</div>
+                <b id="ocrLiveNamePreview">Chưa đọc thử...</b>
+              </div>
+              <label class="chk-item" style="padding:7px 10px;">
+                <input type="checkbox" id="chkApplyOcrZoneNow" checked />
+                <span style="font-size:12px;">Áp dụng &amp; đổi tên bộ hồ sơ này ngay sau khi lưu</span>
+              </label>
+              <div class="btn-row" style="justify-content:stretch;">
+                <button type="button" class="btn-primary" id="btnTestOcrZones" style="flex:1;justify-content:center;">🔍 Đọc thử OCR</button>
+                <button type="button" class="btn-success" id="btnSaveOcrZoneTemplate" style="flex:1;justify-content:center;">💾 Lưu mẫu vùng OCR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     /*****************************************************************
-     * 1. TRẠNG THÁI HỆ THỐNG V1.1.1 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.6–V1.1.0)
+     * 1. TRẠNG THÁI HỆ THỐNG V1.1.2 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.6–V1.1.1)
      *****************************************************************/
     const appState = {
       pages: [],
       sets: [],
       isProcessing: false,
       ocrWorker: null,
+      ocrWorkerPromise: null,
       editingPageId: null,
       editRotation: 0,
       quadPoints: [], // [{x, y}, {x, y}, {x, y}, {x, y}] theo tọa độ normalized [0..1]
@@ -1174,14 +1259,15 @@
     const SHEETS_TOKEN_KEY = 'aiDocAgent:v110:sheetsToken';
     const SHEETS_QUEUE_KEY = 'aiDocAgent:v110:sheetsQueue';
     const memoryStore = (() => {
-      const fallback = { deviceCalibrations: {}, docRules: [], colorThresholds: {}, visualCases: [] };
+      const fallback = { deviceCalibrations: {}, docRules: [], colorThresholds: {}, visualCases: [], ocrZoneTemplates: [] };
       try {
         const parsed = JSON.parse(localStorage.getItem(MEMORY_KEY)) || {};
         return {
           deviceCalibrations: parsed.deviceCalibrations && typeof parsed.deviceCalibrations === 'object' ? parsed.deviceCalibrations : {},
           docRules: Array.isArray(parsed.docRules) ? parsed.docRules : [],
           colorThresholds: parsed.colorThresholds && typeof parsed.colorThresholds === 'object' ? parsed.colorThresholds : {},
-          visualCases: Array.isArray(parsed.visualCases) ? parsed.visualCases : []
+          visualCases: Array.isArray(parsed.visualCases) ? parsed.visualCases : [],
+          ocrZoneTemplates: Array.isArray(parsed.ocrZoneTemplates) ? parsed.ocrZoneTemplates : []
         };
       } catch (_) { return fallback; }
     })();
@@ -1199,22 +1285,38 @@
       saveMemory();
       showToast('Đã xóa tình huống hình ảnh khỏi bộ nhớ AI.');
     };
+    window.deleteOcrZoneTemplate = function(tplId) {
+      memoryStore.ocrZoneTemplates = (memoryStore.ocrZoneTemplates || []).filter(t => t.id !== tplId);
+      saveMemory();
+      showToast('Đã xóa mẫu vùng OCR đặt tên file khỏi bộ nhớ AI.');
+    };
     function renderMemorySummary() {
       const el = document.getElementById('memorySummary'); if (!el) return;
       const devices = Object.keys(memoryStore.deviceCalibrations || {});
       const visualCases = memoryStore.visualCases || [];
-      const recentCasesHtml = visualCases.slice(-5).reverse().map(c => {
+      const ocrTemplates = memoryStore.ocrZoneTemplates || [];
+      const recentCasesHtml = visualCases.slice(-4).reverse().map(c => {
         const methodTxt = escapeHtml(c.bestMethod || 'auto');
         const typeTxt = escapeHtml(c.docType || 'DOC');
         const spreadTxt = c.preferSpread ? ' • Mở đôi' : '';
         const ratioTxt = c.quadAspect ? Number(c.quadAspect).toFixed(2) : '-';
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);font-size:11px;">` +
-          `<span>🧠 <b>${typeTxt}</b>${spreadTxt} • Bộ dò chuẩn: <code>${methodTxt}</code> • Tỷ lệ ${ratioTxt} • Đã học ${c.hits || 1} lần</span>` +
+          `<span>🧠 <b>${typeTxt}</b>${spreadTxt} • Bộ dò: <code>${methodTxt}</code> • Tỷ lệ ${ratioTxt} • Học ${c.hits || 1} lần</span>` +
           `<button type="button" class="btn-danger btn-xs" onclick="deleteVisualCase('${escapeHtml(c.id)}')" title="Xóa mẫu này">✕</button>` +
           `</div>`;
       }).join('');
+      const recentOcrHtml = ocrTemplates.slice(-5).reverse().map(t => {
+        const zCount = (t.zones || []).length;
+        const pageTxt = t.pageOrder > 0 ? `Trang ${t.pageOrder}` : 'Mọi trang';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;padding:4px 8px;border-radius:6px;background:rgba(14,116,144,0.18);border:1px solid rgba(56,189,248,0.28);font-size:11px;">` +
+          `<span>🎯 <b>${escapeHtml(t.name || t.docType || 'Mẫu OCR')}</b> • ${zCount} vùng (${pageTxt}) • <code>${escapeHtml(t.namePattern || '{setKey}_{1}.pdf')}</code> • ${t.hits || 1} lần</span>` +
+          `<button type="button" class="btn-danger btn-xs" onclick="deleteOcrZoneTemplate('${escapeHtml(t.id)}')" title="Xóa mẫu vùng OCR này">✕</button>` +
+          `</div>`;
+      }).join('');
       el.innerHTML =
-        `<b>Tình huống hình ảnh đa thiết bị:</b> ${visualCases.length} mẫu ${visualCases.length ? '(áp dụng chung mọi tên file, kể cả M1 → M3)' : '(chưa có — chỉnh tay 4 góc & bấm Áp dụng để AI học)'}` +
+        `<b>Mẫu khoanh vùng OCR đặt tên file:</b> ${ocrTemplates.length} mẫu ${ocrTemplates.length ? '(tự đọc ô thông tin để ghép tên PDF)' : '(bấm 🎯 Vùng OCR trên trang ảnh để dạy AI)'}` +
+        (recentOcrHtml ? `<div style="margin-top:4px;margin-bottom:6px;">${recentOcrHtml}</div>` : '<br>') +
+        `<b>Tình huống hình ảnh đa thiết bị:</b> ${visualCases.length} mẫu ${visualCases.length ? '(áp dụng chung mọi tên file, kể cả M1 → M3)' : '(chưa có)'}` +
         (recentCasesHtml ? `<div style="margin-top:4px;margin-bottom:6px;">${recentCasesHtml}</div>` : '<br>') +
         `<b>Hiệu chỉnh riêng theo mã máy:</b> ${devices.length ? devices.map(escapeHtml).join(', ') : 'chưa có'}<br>` +
         `<b>Quy tắc hồ sơ:</b> ${(memoryStore.docRules||[]).length} &nbsp;|&nbsp; <b>Mẫu màu:</b> ${Object.keys(memoryStore.colorThresholds||{}).length}`;
@@ -1480,6 +1582,162 @@
       }
       saveMemory();
     }
+    async function ensureOcrWorker() {
+      if (appState.ocrWorker) return appState.ocrWorker;
+      if (!window.Tesseract) throw new Error('Chưa tải được thư viện Tesseract OCR.');
+      if (!appState.ocrWorkerPromise) {
+        appState.ocrWorkerPromise = window.Tesseract.createWorker('vie')
+          .then(worker => { appState.ocrWorker = worker; return worker; })
+          .catch(err => { appState.ocrWorkerPromise = null; throw err; });
+      }
+      return appState.ocrWorkerPromise;
+    }
+    function cleanOcrZoneValue(rawText, mode = 'upper_no_accent') {
+      let text = String(rawText || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+      text = text.replace(/^[^A-Za-z0-9À-ỹ]+|[^A-Za-z0-9À-ỹ]+$/g, '');
+      if (!text) return '';
+      const stripAccents = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, m => m === 'Đ' ? 'D' : 'd');
+      if (mode === 'digits_only') {
+        return text.replace(/[^\d]/g, '').slice(0, 32);
+      }
+      if (mode === 'alnum_only') {
+        return stripAccents(text).toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 32);
+      }
+      if (mode === 'keep_accent') {
+        return text.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+      }
+      if (mode === 'title_no_accent') {
+        const clean = stripAccents(text).replace(/[^A-Za-z0-9\s]+/g, ' ').trim();
+        return clean.split(/\s+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('_').slice(0, 48);
+      }
+      return stripAccents(text).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+    }
+    function cropAndPrepareOcrCanvas(sourceElement, rect) {
+      const sw = sourceElement.naturalWidth || sourceElement.width || 1;
+      const sh = sourceElement.naturalHeight || sourceElement.height || 1;
+      const sx = Math.max(0, Math.floor((rect.x || 0) * sw));
+      const sy = Math.max(0, Math.floor((rect.y || 0) * sh));
+      const rw = Math.max(8, Math.min(sw - sx, Math.ceil((rect.w || 0.1) * sw)));
+      const rh = Math.max(8, Math.min(sh - sy, Math.ceil((rect.h || 0.1) * sh)));
+      const upscale = rh < 140 ? Math.min(3, Math.ceil(160 / rh)) : 1;
+      const pad = 12;
+      const c = document.createElement('canvas');
+      c.width = rw * upscale + pad * 2;
+      c.height = rh * upscale + pad * 2;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.filter = 'grayscale(1) contrast(1.22) brightness(1.04)';
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sourceElement, sx, sy, rw, rh, pad, pad, rw * upscale, rh * upscale);
+      ctx.filter = 'none';
+      return c;
+    }
+    async function runOcrOnTemplateZones(sourceElement, zones) {
+      if (!sourceElement || !Array.isArray(zones) || !zones.length) return [];
+      const worker = await ensureOcrWorker();
+      const results = [];
+      for (const z of zones) {
+        const cropCanvas = cropAndPrepareOcrCanvas(sourceElement, z.rect || { x: 0, y: 0, w: 0.2, h: 0.1 });
+        const { data: { text } } = await worker.recognize(cropCanvas);
+        const rawText = String(text || '').trim();
+        const cleanedText = cleanOcrZoneValue(rawText, z.cleanMode || 'upper_no_accent');
+        results.push({ label: z.label || 'Vung', cleanMode: z.cleanMode || 'upper_no_accent', rawText, cleanedText });
+      }
+      return results;
+    }
+    function buildFilenameFromZoneTemplate(setKey, docType, extractedCode, namePattern, zoneResults) {
+      const hasAnyValue = Array.isArray(zoneResults) && zoneResults.some(r => r && r.cleanedText);
+      if (!hasAnyValue) return '';
+      let pattern = String(namePattern || '{setKey}_{1}.pdf').trim() || '{setKey}_{1}.pdf';
+      const docShort = docType === 'GCN' ? 'GCN_QSDD' : docType === 'CCCD' ? 'CCCD' : 'HoSo';
+      pattern = pattern.replace(/\{setKey\}/gi, setKey || 'HOSO');
+      pattern = pattern.replace(/\{docType\}/gi, docShort);
+      pattern = pattern.replace(/\{code\}/gi, extractedCode || '');
+      pattern = pattern.replace(/\{(\d+)\}/g, (_, numStr) => {
+        const idx = parseInt(numStr, 10) - 1;
+        return (zoneResults[idx] && zoneResults[idx].cleanedText) ? zoneResults[idx].cleanedText : '';
+      });
+      pattern = pattern.replace(/\.pdf$/i, '');
+      pattern = pattern.replace(/[\\/:*?"<>|]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+      return pattern ? `${pattern}.pdf` : '';
+    }
+    function findBestOcrZoneTemplate(sourceElement, docTypeHint = '', pageOrder = 0) {
+      if (!sourceElement || localStorage.getItem('aiDocAgent:v110:applyLearned') === '0') return null;
+      const templates = memoryStore.ocrZoneTemplates || [];
+      if (!templates.length) return null;
+      const fp = extractVisualFingerprint(sourceElement);
+      if (!fp) return null;
+      let best = null;
+      let bestScore = 0;
+      for (const tpl of templates) {
+        if (!tpl || !tpl.fingerprint || !Array.isArray(tpl.zones) || !tpl.zones.length) continue;
+        let sim = computeVisualSimilarity(fp, tpl.fingerprint);
+        if (docTypeHint && tpl.docType && tpl.docType === docTypeHint) sim += 0.04;
+        if (tpl.pageOrder > 0 && pageOrder > 0) {
+          sim += tpl.pageOrder === pageOrder ? 0.06 : -0.09;
+        }
+        const rank = sim + Math.min(0.03, (tpl.hits || 1) * 0.004);
+        if (sim >= 0.70 && rank > bestScore) {
+          bestScore = rank;
+          best = { ...tpl, similarity: Math.min(0.99, sim) };
+        }
+      }
+      return best;
+    }
+    function upsertOcrZoneTemplate({ sourceElement, page, pageOrder, name, applyAnyPage, zones, namePattern }) {
+      const fp = extractVisualFingerprint(sourceElement);
+      if (!fp || !Array.isArray(zones) || !zones.length) return null;
+      const docType = page?.docType || 'DOC';
+      const normalizedOrder = applyAnyPage ? 0 : Math.max(1, Number(pageOrder) || 1);
+      const nowIso = new Date().toISOString();
+      if (!Array.isArray(memoryStore.ocrZoneTemplates)) memoryStore.ocrZoneTemplates = [];
+      const existing = memoryStore.ocrZoneTemplates.find(t =>
+        t.docType === docType &&
+        t.pageOrder === normalizedOrder &&
+        t.fingerprint &&
+        computeVisualSimilarity(fp, t.fingerprint) >= 0.88
+      );
+      const cleanZones = zones.map((z, idx) => ({
+        label: String(z.label || `Vung_${idx + 1}`).trim() || `Vung_${idx + 1}`,
+        cleanMode: z.cleanMode || 'upper_no_accent',
+        rect: {
+          x: round3(z.rect.x),
+          y: round3(z.rect.y),
+          w: round3(z.rect.w),
+          h: round3(z.rect.h)
+        }
+      }));
+      let saved;
+      if (existing) {
+        existing.name = String(name || existing.name || '').trim() || `${docType} • ${cleanZones.map(z => z.label).join(' + ')}`;
+        existing.fingerprint = fp;
+        existing.zones = cleanZones;
+        existing.namePattern = String(namePattern || '{setKey}_{1}.pdf').trim() || '{setKey}_{1}.pdf';
+        existing.hits = (existing.hits || 1) + 1;
+        existing.updatedAt = nowIso;
+        saved = existing;
+      } else {
+        saved = {
+          id: 'oz_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          name: String(name || '').trim() || `${docType} • ${cleanZones.map(z => z.label).join(' + ')}`,
+          fingerprint: fp,
+          docType,
+          pageOrder: normalizedOrder,
+          zones: cleanZones,
+          namePattern: String(namePattern || '{setKey}_{1}.pdf').trim() || '{setKey}_{1}.pdf',
+          hits: 1,
+          updatedAt: nowIso
+        };
+        memoryStore.ocrZoneTemplates.push(saved);
+        if (memoryStore.ocrZoneTemplates.length > 40) {
+          memoryStore.ocrZoneTemplates = memoryStore.ocrZoneTemplates.slice(-40);
+        }
+      }
+      saveMemory();
+      return saved;
+    }
     function applyLearnedVisualGuidance(quad, method, filename, visualCase) {
       if (localStorage.getItem('aiDocAgent:v110:applyLearned') === '0') return quad;
       if (visualCase && visualCase.rotation === 0 && normalizeMethodName(method) === visualCase.bestMethod && Array.isArray(visualCase.methodResiduals)) {
@@ -1579,11 +1837,12 @@
       const cacheKey = `${id}:${rulesTab}`;
       if (sheetsMetaVerifiedKey === cacheKey) return;
       const meta=await sheetsRequest('?fields=sheets.properties.title'); const titles=(meta.sheets||[]).map(s=>s.properties.title);
-      const names=[rulesTab,'AI_HieuChinh_ThietBi','AI_TinhHuong_HinhAnh'];
+      const names=[rulesTab,'AI_HieuChinh_ThietBi','AI_TinhHuong_HinhAnh','AI_VungOCR_TenFile'];
       const headers=[
         ['Rule_ID','Tu_Khoa_Nhan_Dien','Loai_Ho_So','Hau_To_Ten_File','So_Lan_Xac_Nhan','Cap_Nhat_Cuoi'],
         ['Ma_May','Bu_Lech_TL','Bu_Lech_TR','Bu_Lech_BR','Bu_Lech_BL','Goc_Xoay_Mac_Dinh','So_Mau_Hoc','Cap_Nhat_Cuoi'],
-        ['Case_ID','Loai_Ho_So','Ty_Le_Khung','Dien_Tich','Bo_Do_Chuan','So_Lan_Hoc','Cap_Nhat_Cuoi','Payload_JSON']
+        ['Case_ID','Loai_Ho_So','Ty_Le_Khung','Dien_Tich','Bo_Do_Chuan','So_Lan_Hoc','Cap_Nhat_Cuoi','Payload_JSON'],
+        ['Template_ID','Ten_Mau','Loai_Ho_So','Trang_Thu','Cong_Thuc_Ten','So_Lan_Dung','Cap_Nhat_Cuoi','Payload_JSON']
       ];
       const requests=[]; names.forEach((n)=>{if(!titles.includes(n))requests.push({addSheet:{properties:{title:n}}});});
       if(requests.length) await sheetsRequest(':batchUpdate',{method:'POST',body:JSON.stringify({requests})});
@@ -1628,13 +1887,15 @@
           const rangesQuery = [
             rulesTab + '!A2:F',
             'AI_HieuChinh_ThietBi!A2:H',
-            'AI_TinhHuong_HinhAnh!A2:H'
+            'AI_TinhHuong_HinhAnh!A2:H',
+            'AI_VungOCR_TenFile!A2:H'
           ].map(r => 'ranges=' + encodeURIComponent(r)).join('&');
           const batchRes = await sheetsRequest('/values:batchGet?' + rangesQuery);
           const valueRanges = batchRes.valueRanges || [];
           const remoteRules = valueRanges[0]?.values || [];
           const remoteDevices = valueRanges[1]?.values || [];
           const remoteVisuals = valueRanges[2]?.values || [];
+          const remoteOcrZones = valueRanges[3]?.values || [];
 
           remoteRules.forEach(row=>{if(!row[0])return;const remote={id:row[0],keywords:(row[1]||'').split(',').map(x=>x.trim()).filter(Boolean),docLabel:row[2],suffix:row[3],sampleSetKey:row[0].split('-')[0],filename:row[3]&&row[0].split('-')[0]+'_'+row[3]+'.pdf',confirmations:Number(row[4])||1,updatedAt:row[5]||''};const i=memoryStore.docRules.findIndex(r=>r.id===remote.id);if(i<0)memoryStore.docRules.push(remote);else if(String(remote.updatedAt)>String(memoryStore.docRules[i].updatedAt))memoryStore.docRules[i]=remote;});
           remoteDevices.forEach(row=>{const key=row[0];if(!key)return;const old=memoryStore.deviceCalibrations[key];if(!old||String(row[7]||'')>String(old.updatedAt||'')){memoryStore.deviceCalibrations[key]={offsets:row.slice(1,5).map(s=>{const [x,y]=String(s||'0,0').split(',').map(Number);return{x:x||0,y:y||0};}),rotation:Number(row[5])||0,samples:Number(row[6])||1,updatedAt:row[7]||''};}});
@@ -1650,11 +1911,24 @@
             } catch(_){}
           });
           if(memoryStore.visualCases.length>60) memoryStore.visualCases=memoryStore.visualCases.slice(-60);
+          if(!Array.isArray(memoryStore.ocrZoneTemplates)) memoryStore.ocrZoneTemplates=[];
+          remoteOcrZones.forEach(row=>{
+            if(!row[0]||!row[7]) return;
+            try {
+              const parsed=JSON.parse(row[7]);
+              if(!parsed||!parsed.fingerprint||!Array.isArray(parsed.zones)) return;
+              const idx=memoryStore.ocrZoneTemplates.findIndex(t=>t.id===row[0]);
+              if(idx<0) memoryStore.ocrZoneTemplates.push(parsed);
+              else if(String(parsed.updatedAt||row[6]||'')>String(memoryStore.ocrZoneTemplates[idx].updatedAt||'')) memoryStore.ocrZoneTemplates[idx]=parsed;
+            } catch(_){}
+          });
+          if(memoryStore.ocrZoneTemplates.length>40) memoryStore.ocrZoneTemplates=memoryStore.ocrZoneTemplates.slice(-40);
 
           const batchUpdateData = [];
           const rulesToAppend = [];
           const devicesToAppend = [];
           const visualsToAppend = [];
+          const ocrZonesToAppend = [];
 
           for(const rule of memoryStore.docRules||[]){
             const idx=remoteRules.findIndex(row=>row[0]===rule.id);
@@ -1683,6 +1957,15 @@
             if(idx>=0) batchUpdateData.push({range:`AI_TinhHuong_HinhAnh!A${idx+2}:H${idx+2}`,values});
             else visualsToAppend.push(values[0]);
           }
+          for(const tpl of memoryStore.ocrZoneTemplates||[]){
+            const idx=remoteOcrZones.findIndex(row=>row[0]===tpl.id);
+            const remoteTs = idx>=0 ? String(remoteOcrZones[idx][6]||'') : '';
+            const localTs = String(tpl.updatedAt||'');
+            if(idx>=0 && remoteTs >= localTs) continue;
+            const values=[[tpl.id,tpl.name||'',tpl.docType||'DOC',tpl.pageOrder||0,tpl.namePattern||'',tpl.hits||1,localTs,JSON.stringify(tpl)]];
+            if(idx>=0) batchUpdateData.push({range:`AI_VungOCR_TenFile!A${idx+2}:H${idx+2}`,values});
+            else ocrZonesToAppend.push(values[0]);
+          }
 
           if(batchUpdateData.length) {
             await sheetsRequest('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:batchUpdateData})});
@@ -1695,6 +1978,9 @@
           }
           if(visualsToAppend.length) {
             await sheetsRequest(`/values/${encodeURIComponent('AI_TinhHuong_HinhAnh!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values:visualsToAppend})});
+          }
+          if(ocrZonesToAppend.length) {
+            await sheetsRequest(`/values/${encodeURIComponent('AI_VungOCR_TenFile!A:H')}:append?valueInputOption=RAW`,{method:'POST',body:JSON.stringify({values:ocrZonesToAppend})});
           }
 
           localStorage.removeItem(SHEETS_QUEUE_KEY);
@@ -1807,7 +2093,7 @@
 
     document.getElementById('btnSheetsSignIn').addEventListener('click',async()=>{try{await getSheetsToken();setSheetsStatusBadge('Đã đăng nhập Sheets','ok');if(spreadsheetId())await syncMemorySheets(true);showToast('Đã kết nối Google Sheets.');}catch(e){setSheetsStatusBadge('Lỗi đăng nhập','err');showToast(e.message,true);}});
     document.getElementById('btnSheetsSync').addEventListener('click',async()=>{try{await syncMemorySheets(false);showToast('Đã đồng bộ bộ nhớ với Google Sheets.');}catch(e){setSheetsStatusBadge('Lỗi đồng bộ','err');showToast(e.message,true);}});
-    document.getElementById('btnResetMemory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ bộ nhớ tự học trên thiết bị này?'))return;memoryStore.deviceCalibrations={};memoryStore.docRules=[];memoryStore.colorThresholds={};memoryStore.visualCases=[];saveMemory();showToast('Đã xóa toàn bộ bộ nhớ tự học.');});
+    document.getElementById('btnResetMemory').addEventListener('click',()=>{if(!confirm('Xóa toàn bộ bộ nhớ tự học trên thiết bị này?'))return;memoryStore.deviceCalibrations={};memoryStore.docRules=[];memoryStore.colorThresholds={};memoryStore.visualCases=[];memoryStore.ocrZoneTemplates=[];saveMemory();showToast('Đã xóa toàn bộ bộ nhớ tự học.');});
     window.addEventListener('online',()=>{if(JSON.parse(localStorage.getItem(SHEETS_QUEUE_KEY)||'[]').length)syncMemorySheets(true);});
     document.getElementById('driveSection')?.remove();
     syncSheetsAndAiUiFromStorage();
@@ -2499,7 +2785,7 @@
       } finally {
         driveState.isScanning = false;
         btnScan.disabled = false;
-        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.2 sẵn sàng');
       }
     }
 
@@ -2697,7 +2983,7 @@
         console.error(err);
         showToast('Lỗi tải file từ Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.2 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2733,7 +3019,7 @@
         console.error(err);
         showToast('Lỗi tải file Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.2 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2882,7 +3168,7 @@
           extractedCode: '',
           isCropped: false,
           detectedQuad: null, // Lưu lại 4 đỉnh AI đã tìm được
-          aiNote: 'Chờ AI Agent V1.1.1 phân tích...'
+          aiNote: 'Chờ AI Agent V1.1.2 phân tích...'
         });
       }
 
@@ -2910,7 +3196,7 @@
     });
 
     /*****************************************************************
-     * 3. THUẬT TOÁN AI VISION V1.1.1:
+     * 3. THUẬT TOÁN AI VISION V1.1.2:
      *    - PHÂN VÙNG ĐA PHỔ MÀU (GIẤY TRẮNG + BÌA ĐỎ GCN + THẺ CCCD)
      *    - CONNECTED COMPONENT LỚN NHẤT (LOẠI BỎ ÁNH ĐÈN PHẢN CHIẾU TRÊN BÀN)
      *    - TÌM 4 ĐỈNH TỨ GIÁC (EXTREME CORNERS) & NẮN THẲNG PHỐI CẢNH
@@ -3654,7 +3940,7 @@
       const useEnhance = document.getElementById('chkEnhanceContrast').checked;
 
       appState.isProcessing = true;
-      setAgentBusy(true, 'AI Agent V1.1.1 đang dò 4 góc & nắn thẳng tài liệu...');
+      setAgentBusy(true, 'AI Agent V1.1.2 đang dò 4 góc & nắn thẳng tài liệu...');
       document.getElementById('btnRunAgent').disabled = true;
       document.getElementById('btnExportAllZip').disabled = true;
 
@@ -3669,14 +3955,16 @@
         await ensureOpenCv();
         if (useOcr && !appState.ocrWorker && window.Tesseract) {
           progDetail.textContent = 'Đang nạp mô hình OCR tiếng Việt (Tesseract WASM)...';
-          appState.ocrWorker = await Tesseract.createWorker('vie');
+          await ensureOcrWorker();
         }
 
         const workCanvas = document.createElement('canvas');
         const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+        const zoneHitIds = new Set();
 
         for (let i = 0; i < appState.pages.length; i++) {
           const page = appState.pages[i];
+          page.ocrZoneResult = null;
           progCount.textContent = `${i + 1} / ${appState.pages.length}`;
           progFill.style.width = `${Math.round(((i + 1) / appState.pages.length) * 100)}%`;
           progDetail.textContent = `Đang xử lý (${i + 1}/${appState.pages.length}): ${page.filename}...`;
@@ -3741,10 +4029,42 @@
           };
 
           let ocrText = '';
-          if (useOcr && appState.ocrWorker) {
+          if (useOcr && window.Tesseract) {
+            await ensureOcrWorker();
             const { data: { text } } = await appState.ocrWorker.recognize(finalCanvas);
             ocrText = text || '';
             finalDoc = classifyAndExtractFromOcrText(ocrText, visualInfo);
+          }
+
+          let zoneNote = '';
+          const pageOrder = getPageOrderInSet(page);
+          const matchedZoneTpl = findBestOcrZoneTemplate(finalCanvas, finalDoc.docType, pageOrder);
+          if (matchedZoneTpl && window.Tesseract) {
+            try {
+              progDetail.textContent = `🎯 Đọc vùng OCR "${matchedZoneTpl.name || matchedZoneTpl.docType}" (${i + 1}/${appState.pages.length})...`;
+              const zoneResults = await runOcrOnTemplateZones(finalCanvas, matchedZoneTpl.zones);
+              const generatedName = buildFilenameFromZoneTemplate(
+                page.setKey,
+                finalDoc.docType,
+                finalDoc.extractedCode,
+                matchedZoneTpl.namePattern,
+                zoneResults
+              );
+              if (generatedName) {
+                page.ocrZoneResult = {
+                  templateId: matchedZoneTpl.id,
+                  templateName: matchedZoneTpl.name,
+                  similarity: matchedZoneTpl.similarity,
+                  zones: zoneResults,
+                  generatedName
+                };
+                zoneHitIds.add(matchedZoneTpl.id);
+                const previewVals = zoneResults.map(z => z.cleanedText).filter(Boolean).join(' • ');
+                zoneNote = ` • 🎯 OCR vùng (${Math.round(matchedZoneTpl.similarity * 100)}%): ${previewVals}`;
+              }
+            } catch (zErr) {
+              console.warn('ROI OCR failed on page:', zErr);
+            }
           }
 
           const newBlob = await new Promise(res => finalCanvas.toBlob(res, 'image/jpeg', 0.91));
@@ -3759,7 +4079,7 @@
           page.docLabel = finalDoc.docLabel;
           page.extractedCode = finalDoc.extractedCode;
           page.ocrText = ocrText;
-          page.aiNote = `${finalDoc.docLabel}${finalDoc.extractedCode ? ' • Mã: ' + finalDoc.extractedCode : ''} • ${detectRes.reason}`;
+          page.aiNote = `${finalDoc.docLabel}${finalDoc.extractedCode ? ' • Mã: ' + finalDoc.extractedCode : ''} • ${detectRes.reason}${zoneNote}`;
 
           if ((i + 1) % 3 === 0 || i === appState.pages.length - 1) {
             regroupPagesIntoSets();
@@ -3767,14 +4087,25 @@
           }
         }
 
-        showToast(`AI Agent V1.1.1 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
+        if (zoneHitIds.size) {
+          const nowIso = new Date().toISOString();
+          for (const tpl of memoryStore.ocrZoneTemplates || []) {
+            if (zoneHitIds.has(tpl.id)) {
+              tpl.hits = (tpl.hits || 1) + 1;
+              tpl.updatedAt = nowIso;
+            }
+          }
+          saveMemory();
+        }
+
+        showToast(`AI Agent V1.1.2 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi xử lý AI: ' + err.message, true);
       } finally {
         appState.isProcessing = false;
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.2 sẵn sàng');
         document.getElementById('btnRunAgent').disabled = false;
         document.getElementById('btnExportAllZip').disabled = false;
       }
@@ -3783,6 +4114,15 @@
     /*****************************************************************
      * 5. GOM NHÓM CÁC TRANG CÙNG BỘ & HIỂN THỊ GIAO DIỆN
      *****************************************************************/
+    function getPageOrderInSet(page) {
+      if (!page) return 1;
+      const sameSet = appState.pages
+        .filter(p => p.setKey === page.setKey)
+        .sort((a, b) => a.pageNum - b.pageNum);
+      const idx = sameSet.findIndex(p => p.id === page.id);
+      return idx >= 0 ? idx + 1 : 1;
+    }
+
     function regroupPagesIntoSets() {
       const map = new Map();
       for (const page of appState.pages) {
@@ -3812,12 +4152,16 @@
         const existingSet = appState.sets.find(s => s.setKey === setKey);
         const autoFilename = `${setKey}_${dominantLabel}${foundCode ? '_' + foundCode : ''}.pdf`;
 
+        const ocrZonePage = pages.find(p => p.ocrZoneResult && p.ocrZoneResult.generatedName);
+        const ocrZoneName = ocrZonePage ? ocrZonePage.ocrZoneResult.generatedName : '';
         const learnedRule=findLearnedRule(pages,setKey);
+        const useUserName = Boolean(existingSet && existingSet.userEditedName);
         newSets.push({
           setKey,
-          outputName: existingSet && existingSet.userEditedName ? existingSet.outputName : (learnedRule ? `${setKey}_${learnedRule.suffix}.pdf` : autoFilename),
-          learned: Boolean(learnedRule),
-          userEditedName: existingSet ? existingSet.userEditedName : false,
+          outputName: useUserName ? existingSet.outputName : (ocrZoneName || (learnedRule ? `${setKey}_${learnedRule.suffix}.pdf` : autoFilename)),
+          ocrNamed: Boolean(ocrZoneName && !useUserName),
+          learned: Boolean(!ocrZoneName && learnedRule),
+          userEditedName: useUserName,
           docType: dominantType,
           docLabel: dominantType === 'GCN' ? 'Giấy CN QSDĐ' : dominantType === 'CCCD' ? 'Căn cước công dân' : 'Hồ sơ / Văn bản',
           pages
@@ -3851,12 +4195,15 @@
         const mergeBtnHtml = sIdx < appState.sets.length - 1
           ? `<button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="mergeWithNextSet(${sIdx})">🔗 Gộp với bộ sau</button>`
           : '';
+        const aiTagHtml = setItem.ocrNamed
+          ? '<span class="doc-badge" style="color:#38bdf8;border-color:rgba(56,189,248,.45)">🎯 OCR vùng</span>'
+          : (setItem.learned ? '<span class="doc-badge" style="color:#c4b5fd">🧠 Đã học</span>' : '');
 
         return `
           <div class="doc-set-card">
             <div class="set-header">
               <div class="set-title-group">
-                <span class="doc-badge ${badgeClass}">${setItem.docLabel}</span>${setItem.learned ? '<span class="doc-badge" style="color:#c4b5fd">🧠 Đã học</span>' : ''}
+                <span class="doc-badge ${badgeClass}">${setItem.docLabel}</span>${aiTagHtml}
                 <input type="text" class="set-name-input" value="${escapeHtml(setItem.outputName)}" onchange="updateSetFilename('${escapeHtml(setItem.setKey)}', this.value)" />
                 <span style="font-size:12px;color:var(--muted);">(${setItem.pages.length} trang)</span>
               </div>
@@ -3880,6 +4227,7 @@
                     <div class="page-actions">
                       <button type="button" class="btn-primary btn-xs" onclick="openQuadCropModal('${p.id}')">✂️ Kéo 4 góc</button>
                       ${p.isCropped ? `<button type="button" class="btn-secondary btn-xs" onclick="openImageZoomModal('${p.id}')" title="Phóng to kiểm tra ảnh đã cắt 4 góc">🔍 Phóng to</button>` : ''}
+                      <button type="button" class="btn-secondary btn-xs" onclick="openOcrZoneModal('${p.id}')" title="Khoanh vùng OCR để AI tự đọc &amp; đặt tên file">🎯 Vùng OCR</button>
                       ${p.isCropped ? `<button type="button" class="btn-warning btn-xs" onclick="quickRevertOriginal('${p.id}')" title="Hoàn tác về ảnh gốc">↩ Gốc</button>` : ''}
                       <button type="button" class="btn-danger btn-xs" onclick="removeSinglePage('${p.id}')">🗑</button>
                     </div>
@@ -4170,7 +4518,7 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => cropModal.classList.remove('open'));
 
     /*****************************************************************
-     * 6B. LIGHTBOX PHÓNG TO KIỂM TRA ẢNH SAU KHI KÉO 4 GÓC (V1.1.1)
+     * 6B. LIGHTBOX PHÓNG TO KIỂM TRA ẢNH SAU KHI KÉO 4 GÓC (V1.1.2)
      *****************************************************************/
     const zoomModal = document.getElementById('zoomModal');
     const zoomStage = document.getElementById('zoomStage');
@@ -4260,6 +4608,11 @@
       zoomPreviewImg.src = zoomShowingOriginal ? page.originalUrl : (page.processedUrl || page.originalUrl);
       if (zoomPreviewImg.complete) requestAnimationFrame(applyZoomRender);
     });
+    document.getElementById('btnZoomOcrZone').addEventListener('click', () => {
+      const targetId = zoomPageId;
+      closeImageZoomModal();
+      if (targetId) openOcrZoneModal(targetId);
+    });
     document.getElementById('btnZoomEditCrop').addEventListener('click', () => {
       const targetId = zoomPageId;
       closeImageZoomModal();
@@ -4295,6 +4648,370 @@
     });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && zoomModal.classList.contains('open')) closeImageZoomModal();
+      if (e.key === 'Escape' && ocrZoneModal.classList.contains('open')) closeOcrZoneModal();
+    });
+
+    /*****************************************************************
+     * 6C. HỌC VỊ TRÍ KHOANH VÙNG OCR ĐỂ TỰ ĐẶT TÊN FILE (V1.1.2)
+     *****************************************************************/
+    const ocrZoneModal = document.getElementById('ocrZoneModal');
+    const ocrZoneCanvas = document.getElementById('ocrZoneCanvas');
+    const ocrZoneCtx = ocrZoneCanvas.getContext('2d');
+    const OCR_ZONE_COLORS = ['#38bdf8', '#22c55e', '#f59e0b', '#ec4899', '#a78bfa'];
+    let ocrZonePageId = null;
+    let ocrZoneSourceImg = null;
+    let ocrZoneDraftZones = [];
+    let ocrZoneDragState = null;
+
+    function refreshDefaultOcrPatternIfAuto(oldCount, newCount) {
+      const inp = document.getElementById('ocrNamePattern');
+      if (!inp) return;
+      const cur = inp.value.trim();
+      const prevAuto = oldCount <= 1 ? '{setKey}_{1}.pdf' : `{setKey}_${Array.from({ length: oldCount }, (_, i) => `{${i + 1}}`).join('_')}.pdf`;
+      if (!cur || cur === prevAuto) {
+        const count = Math.max(1, newCount);
+        inp.value = `{setKey}_${Array.from({ length: count }, (_, i) => `{${i + 1}}`).join('_')}.pdf`;
+      }
+    }
+
+    function updateOcrLivePreview() {
+      const previewEl = document.getElementById('ocrLiveNamePreview');
+      if (!previewEl) return;
+      const page = appState.pages.find(p => p.id === ocrZonePageId);
+      if (!page) { previewEl.textContent = 'Chưa chọn trang'; return; }
+      const pattern = document.getElementById('ocrNamePattern').value;
+      const mockResults = ocrZoneDraftZones.map(z => ({
+        cleanedText: z.lastClean || z.label || 'MAU'
+      }));
+      const built = buildFilenameFromZoneTemplate(page.setKey, page.docType, page.extractedCode, pattern, mockResults);
+      previewEl.textContent = built || `${page.setKey}_...pdf`;
+    }
+
+    function renderOcrZonesSidebar() {
+      const listEl = document.getElementById('ocrZonesList');
+      const countEl = document.getElementById('ocrZonesCount');
+      if (countEl) countEl.textContent = String(ocrZoneDraftZones.length);
+      if (!listEl) return;
+      if (!ocrZoneDraftZones.length) {
+        listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Chưa khoanh vùng nào. Hãy kéo chuột trên ảnh bên trái để vẽ khung.</div>`;
+        updateOcrLivePreview();
+        return;
+      }
+      listEl.innerHTML = ocrZoneDraftZones.map((z, idx) => {
+        const color = OCR_ZONE_COLORS[idx % OCR_ZONE_COLORS.length];
+        return `
+          <div class="ocr-zone-item" style="border-left-color:${color};">
+            <div class="ocr-zone-item-head">
+              <span style="font-weight:700;color:${color};">[${idx + 1}] Biến <code>{${idx + 1}}</code></span>
+              <button type="button" class="btn-danger btn-xs" onclick="removeOcrDraftZone(${idx})" title="Xóa vùng này">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <input type="text" value="${escapeHtml(z.label)}" placeholder="Nhãn vùng..." onchange="updateOcrDraftZone(${idx}, 'label', this.value)" />
+              <select onchange="updateOcrDraftZone(${idx}, 'cleanMode', this.value)">
+                <option value="upper_no_accent" ${z.cleanMode === 'upper_no_accent' ? 'selected' : ''}>CHỮ HOA không dấu</option>
+                <option value="title_no_accent" ${z.cleanMode === 'title_no_accent' ? 'selected' : ''}>Viết Hoa đầu từ</option>
+                <option value="keep_accent" ${z.cleanMode === 'keep_accent' ? 'selected' : ''}>Giữ tiếng Việt có dấu</option>
+                <option value="alnum_only" ${z.cleanMode === 'alnum_only' ? 'selected' : ''}>Chỉ chữ &amp; số liền</option>
+                <option value="digits_only" ${z.cleanMode === 'digits_only' ? 'selected' : ''}>Chỉ lấy số (0-9)</option>
+              </select>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;">
+              Kết quả đọc: <b style="color:#e2e8f0;">${escapeHtml(z.lastClean || '(bấm Đọc thử OCR)')}</b>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateOcrLivePreview();
+    }
+
+    window.updateOcrDraftZone = function(idx, field, value) {
+      if (!ocrZoneDraftZones[idx]) return;
+      ocrZoneDraftZones[idx][field] = value;
+      if (field === 'cleanMode' && ocrZoneDraftZones[idx].lastRaw !== undefined) {
+        ocrZoneDraftZones[idx].lastClean = cleanOcrZoneValue(ocrZoneDraftZones[idx].lastRaw, value);
+        renderOcrZonesSidebar();
+      } else {
+        drawOcrZoneCanvas();
+        updateOcrLivePreview();
+      }
+    };
+
+    window.removeOcrDraftZone = function(idx) {
+      const oldLen = ocrZoneDraftZones.length;
+      ocrZoneDraftZones.splice(idx, 1);
+      refreshDefaultOcrPatternIfAuto(oldLen, ocrZoneDraftZones.length);
+      drawOcrZoneCanvas();
+      renderOcrZonesSidebar();
+    };
+
+    function drawOcrZoneCanvas() {
+      if (!ocrZoneSourceImg) return;
+      const maxW = Math.min(window.innerWidth * 0.56, 760);
+      const maxH = Math.round(window.innerHeight * 0.72);
+      const scale = Math.min(maxW / Math.max(1, ocrZoneSourceImg.naturalWidth), maxH / Math.max(1, ocrZoneSourceImg.naturalHeight), 1);
+      const dw = Math.max(120, Math.round(ocrZoneSourceImg.naturalWidth * scale));
+      const dh = Math.max(120, Math.round(ocrZoneSourceImg.naturalHeight * scale));
+      ocrZoneCanvas.width = dw;
+      ocrZoneCanvas.height = dh;
+
+      ocrZoneCtx.drawImage(ocrZoneSourceImg, 0, 0, dw, dh);
+
+      ocrZoneDraftZones.forEach((z, idx) => {
+        const color = OCR_ZONE_COLORS[idx % OCR_ZONE_COLORS.length];
+        const rx = z.rect.x * dw;
+        const ry = z.rect.y * dh;
+        const rw = z.rect.w * dw;
+        const rh = z.rect.h * dh;
+
+        ocrZoneCtx.fillStyle = `${color}28`;
+        ocrZoneCtx.fillRect(rx, ry, rw, rh);
+        ocrZoneCtx.strokeStyle = color;
+        ocrZoneCtx.lineWidth = 2.5;
+        ocrZoneCtx.strokeRect(rx, ry, rw, rh);
+
+        const tagText = `[${idx + 1}] ${z.label || 'Vùng'}`;
+        ocrZoneCtx.font = 'bold 12px Segoe UI, sans-serif';
+        const tw = ocrZoneCtx.measureText(tagText).width + 12;
+        const ty = ry > 22 ? ry - 20 : ry + 2;
+        ocrZoneCtx.fillStyle = color;
+        ocrZoneCtx.fillRect(rx, ty, tw, 18);
+        ocrZoneCtx.fillStyle = '#020617';
+        ocrZoneCtx.fillText(tagText, rx + 6, ty + 13);
+      });
+
+      if (ocrZoneDragState && ocrZoneDragState.active) {
+        const x = Math.min(ocrZoneDragState.startX, ocrZoneDragState.curX) * dw;
+        const y = Math.min(ocrZoneDragState.startY, ocrZoneDragState.curY) * dh;
+        const w = Math.abs(ocrZoneDragState.curX - ocrZoneDragState.startX) * dw;
+        const h = Math.abs(ocrZoneDragState.curY - ocrZoneDragState.startY) * dh;
+        ocrZoneCtx.save();
+        ocrZoneCtx.setLineDash([6, 4]);
+        ocrZoneCtx.strokeStyle = '#facc15';
+        ocrZoneCtx.lineWidth = 2;
+        ocrZoneCtx.strokeRect(x, y, w, h);
+        ocrZoneCtx.restore();
+      }
+    }
+
+    function getOcrCanvasNormPos(e) {
+      const rect = ocrZoneCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: Math.max(0, Math.min(1, (cx - rect.left) / Math.max(1, rect.width))),
+        y: Math.max(0, Math.min(1, (cy - rect.top) / Math.max(1, rect.height)))
+      };
+    }
+
+    function closeOcrZoneModal() {
+      ocrZoneModal.classList.remove('open');
+      ocrZoneModal.setAttribute('aria-hidden', 'true');
+      ocrZoneDragState = null;
+      ocrZonePageId = null;
+    }
+
+    window.openOcrZoneModal = async function(pageId) {
+      const page = appState.pages.find(p => p.id === pageId);
+      if (!page) return;
+      ocrZonePageId = pageId;
+      ocrZoneDragState = null;
+      ocrZoneSourceImg = await loadImageElement(page.processedUrl || page.originalUrl);
+
+      const pageOrder = getPageOrderInSet(page);
+      const existingTpl = findBestOcrZoneTemplate(ocrZoneSourceImg, page.docType || 'DOC', pageOrder);
+      if (existingTpl) {
+        ocrZoneDraftZones = existingTpl.zones.map((z, idx) => ({
+          label: z.label || `Vung_${idx + 1}`,
+          cleanMode: z.cleanMode || 'upper_no_accent',
+          rect: { ...z.rect },
+          lastRaw: '',
+          lastClean: ''
+        }));
+        document.getElementById('ocrTemplateName').value = existingTpl.name || '';
+        document.getElementById('ocrNamePattern').value = existingTpl.namePattern || '{setKey}_{1}.pdf';
+        document.getElementById('ocrTemplatePageOrder').value = existingTpl.pageOrder > 0 ? 'page' : '0';
+      } else {
+        ocrZoneDraftZones = [];
+        document.getElementById('ocrTemplateName').value = `${page.docLabel} - Trang ${pageOrder}`;
+        document.getElementById('ocrNamePattern').value = '{setKey}_{1}.pdf';
+        document.getElementById('ocrTemplatePageOrder').value = 'page';
+      }
+
+      document.getElementById('ocrZoneModalTitle').textContent = `🎯 Dạy AI khoanh vùng OCR đặt tên file: ${page.filename}`;
+      ocrZoneModal.classList.add('open');
+      ocrZoneModal.setAttribute('aria-hidden', 'false');
+      drawOcrZoneCanvas();
+      renderOcrZonesSidebar();
+    };
+
+    ocrZoneCanvas.addEventListener('mousedown', (e) => {
+      const pos = getOcrCanvasNormPos(e);
+      ocrZoneDragState = { active: true, startX: pos.x, startY: pos.y, curX: pos.x, curY: pos.y };
+      drawOcrZoneCanvas();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!ocrZoneDragState || !ocrZoneDragState.active) return;
+      const pos = getOcrCanvasNormPos(e);
+      ocrZoneDragState.curX = pos.x;
+      ocrZoneDragState.curY = pos.y;
+      drawOcrZoneCanvas();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!ocrZoneDragState || !ocrZoneDragState.active) return;
+      const st = ocrZoneDragState;
+      ocrZoneDragState = null;
+      const x = Math.min(st.startX, st.curX);
+      const y = Math.min(st.startY, st.curY);
+      const w = Math.abs(st.curX - st.startX);
+      const h = Math.abs(st.curY - st.startY);
+      if (w >= 0.015 && h >= 0.015) {
+        const oldLen = ocrZoneDraftZones.length;
+        ocrZoneDraftZones.push({
+          label: `Vung_${oldLen + 1}`,
+          cleanMode: 'upper_no_accent',
+          rect: { x, y, w, h },
+          lastRaw: '',
+          lastClean: ''
+        });
+        refreshDefaultOcrPatternIfAuto(oldLen, ocrZoneDraftZones.length);
+      }
+      drawOcrZoneCanvas();
+      renderOcrZonesSidebar();
+    });
+    ocrZoneCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const pos = getOcrCanvasNormPos(e);
+      ocrZoneDragState = { active: true, startX: pos.x, startY: pos.y, curX: pos.x, curY: pos.y };
+      drawOcrZoneCanvas();
+    }, { passive: false });
+    window.addEventListener('touchmove', (e) => {
+      if (!ocrZoneDragState || !ocrZoneDragState.active) return;
+      e.preventDefault();
+      const pos = getOcrCanvasNormPos(e);
+      ocrZoneDragState.curX = pos.x;
+      ocrZoneDragState.curY = pos.y;
+      drawOcrZoneCanvas();
+    }, { passive: false });
+    window.addEventListener('touchend', () => {
+      if (ocrZoneDragState && ocrZoneDragState.active) {
+        window.dispatchEvent(new Event('mouseup'));
+      }
+    });
+
+    document.getElementById('btnCloseOcrZoneModal').addEventListener('click', closeOcrZoneModal);
+    ocrZoneModal.addEventListener('click', (e) => { if (e.target === ocrZoneModal) closeOcrZoneModal(); });
+    document.getElementById('btnClearOcrZones').addEventListener('click', () => {
+      ocrZoneDraftZones = [];
+      refreshDefaultOcrPatternIfAuto(2, 1);
+      drawOcrZoneCanvas();
+      renderOcrZonesSidebar();
+    });
+    document.getElementById('ocrNamePattern').addEventListener('input', updateOcrLivePreview);
+    document.getElementById('ocrPatternChips').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-token]');
+      if (!btn) return;
+      const token = btn.getAttribute('data-token');
+      const inp = document.getElementById('ocrNamePattern');
+      const raw = inp.value.trim().replace(/\.pdf$/i, '');
+      inp.value = `${raw ? raw + '_' : ''}${token}.pdf`;
+      updateOcrLivePreview();
+    });
+
+    document.getElementById('btnTestOcrZones').addEventListener('click', async () => {
+      if (!ocrZoneSourceImg || !ocrZoneDraftZones.length) {
+        showToast('Hãy khoanh ít nhất 1 vùng chữ trên ảnh trước!', true);
+        return;
+      }
+      const btn = document.getElementById('btnTestOcrZones');
+      btn.disabled = true;
+      const prevText = btn.textContent;
+      btn.textContent = '⏳ Đang đọc OCR...';
+      try {
+        const results = await runOcrOnTemplateZones(ocrZoneSourceImg, ocrZoneDraftZones);
+        results.forEach((r, idx) => {
+          if (ocrZoneDraftZones[idx]) {
+            ocrZoneDraftZones[idx].lastRaw = r.rawText;
+            ocrZoneDraftZones[idx].lastClean = r.cleanedText;
+          }
+        });
+        renderOcrZonesSidebar();
+        showToast('Đã đọc thử OCR theo các vùng bạn khoanh!');
+      } catch (err) {
+        showToast('Lỗi đọc thử OCR: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    });
+
+    document.getElementById('btnSaveOcrZoneTemplate').addEventListener('click', async () => {
+      const page = appState.pages.find(p => p.id === ocrZonePageId);
+      if (!page || !ocrZoneSourceImg) return;
+      if (!ocrZoneDraftZones.length) {
+        showToast('Hãy kéo chuột khoanh ít nhất 1 vùng cần đọc trước khi lưu!', true);
+        return;
+      }
+      const btn = document.getElementById('btnSaveOcrZoneTemplate');
+      btn.disabled = true;
+      try {
+        const pageOrder = getPageOrderInSet(page);
+        const applyAnyPage = document.getElementById('ocrTemplatePageOrder').value === '0';
+        const namePattern = document.getElementById('ocrNamePattern').value.trim() || '{setKey}_{1}.pdf';
+        const tplName = document.getElementById('ocrTemplateName').value.trim();
+
+        const savedTpl = upsertOcrZoneTemplate({
+          sourceElement: ocrZoneSourceImg,
+          page,
+          pageOrder,
+          applyAnyPage,
+          name: tplName,
+          zones: ocrZoneDraftZones,
+          namePattern
+        });
+
+        let appliedName = '';
+        if (document.getElementById('chkApplyOcrZoneNow').checked && savedTpl && window.Tesseract) {
+          btn.textContent = '⏳ Đang áp dụng OCR...';
+          const needsOcr = ocrZoneDraftZones.some(z => !z.lastClean);
+          let results;
+          if (needsOcr) {
+            results = await runOcrOnTemplateZones(ocrZoneSourceImg, savedTpl.zones);
+          } else {
+            results = ocrZoneDraftZones.map((z, idx) => ({
+              label: z.label,
+              cleanMode: z.cleanMode,
+              rawText: z.lastRaw || '',
+              cleanedText: z.lastClean || ''
+            }));
+          }
+          appliedName = buildFilenameFromZoneTemplate(page.setKey, page.docType, page.extractedCode, savedTpl.namePattern, results);
+          if (appliedName) {
+            page.ocrZoneResult = {
+              templateId: savedTpl.id,
+              templateName: savedTpl.name,
+              similarity: 1,
+              zones: results,
+              generatedName: appliedName
+            };
+            const targetSet = appState.sets.find(s => s.setKey === page.setKey);
+            if (targetSet) targetSet.userEditedName = false;
+            const valsTxt = results.map(z => z.cleanedText).filter(Boolean).join(' • ');
+            page.aiNote = `${page.docLabel} • 🎯 OCR vùng: ${valsTxt}`;
+            regroupPagesIntoSets();
+            renderAllSets();
+          }
+        }
+
+        closeOcrZoneModal();
+        showToast(appliedName
+          ? `✅ Đã lưu mẫu vùng OCR & đặt tên bộ thành ${appliedName}`
+          : '✅ Đã lưu mẫu vùng OCR! AI sẽ tự đọc vùng này cho các hồ sơ tương tự.');
+      } catch (err) {
+        showToast('Lỗi lưu mẫu vùng OCR: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Lưu mẫu vùng OCR';
+      }
     });
 
     /*****************************************************************
@@ -4332,7 +5049,7 @@
       } catch (err) {
         showToast('Lỗi tạo PDF: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.2 sẵn sàng');
       }
     };
 
@@ -4464,7 +5181,7 @@
         showToast('Lỗi xuất gói ZIP: ' + err.message, true);
       } finally {
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.2 sẵn sàng');
         document.getElementById('btnExportAllZip').disabled = false;
       }
     });
