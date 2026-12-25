@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Document Agent Pro V1.0.9 - Smart AI 4-Corner Detection &amp; Google Drive/Sheets</title>
+  <title>AI Document Agent Pro V1.1.1 - Smart AI 4-Corner Detection &amp; Google Drive/Sheets</title>
   <!-- Thư viện PDF-Lib tạo file PDF chuẩn trực tiếp trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <!-- Tesseract.js v5 (WASM Offline OCR tiếng Việt) -->
@@ -728,6 +728,14 @@
     .dirty-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(217,119,6,.18);color:#fcd34d;border:1px solid rgba(251,191,36,.45);display:none}
     .dirty-pill.show{display:inline-flex}
     .memory-list{max-height:180px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.6;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+    /* Lightbox phóng to kiểm tra ảnh sau khi cắt 4 góc (V1.1.1) */
+    .zoom-modal .modal-box{max-width:96vw;width:1120px;height:92vh;max-height:92vh}
+    .zoom-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%}
+    .zoom-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .zoom-scale-pill{min-width:84px;text-align:center;font-size:12px;font-weight:700;color:#38bdf8;background:#0f172a;border:1px solid var(--border);padding:6px 10px;border-radius:8px}
+    .zoom-stage{flex:1;min-height:0;width:100%;overflow:auto;background:#020617;border:1px solid #334155;border-radius:10px;display:flex;padding:14px;cursor:grab}
+    .zoom-stage.dragging{cursor:grabbing}
+    .zoom-stage img{display:block;margin:auto;max-width:none;height:auto;box-shadow:0 10px 35px rgba(0,0,0,.7);border-radius:4px;user-select:none;-webkit-user-drag:none}
     @media (max-width: 640px) {
       .drive-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
       .drive-row-size { display: none; }
@@ -739,12 +747,12 @@
   <header>
     <div class="brand">
       <h1>🤖 AI Document Agent Pro</h1>
-      <span class="badge-ai">V1.0.9 • Tabbed Settings &amp; AI Memory</span>
+      <span class="badge-ai">V1.1.1 • Tabbed Settings &amp; AI Memory</span>
     </div>
     <div class="header-actions">
     <div class="agent-status">
       <span class="dot dot-ready" id="agentDot"></span>
-      <span id="agentStatusText">AI Vision Agent V1.0.9 sẵn sàng</span>
+      <span id="agentStatusText">AI Vision Agent V1.1.1 sẵn sàng</span>
     </div>
       <button type="button" class="btn-secondary" id="btnOpenSettings">⚙️ Thiết lập &amp; Bộ nhớ AI</button>
     </div>
@@ -813,7 +821,7 @@
 
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-top">
-          <span id="progressTitle">🤖 AI Agent V1.0.9 đang xử lý...</span>
+          <span id="progressTitle">🤖 AI Agent V1.1.1 đang xử lý...</span>
           <span id="progressCount" style="color:var(--accent);">0 / 0</span>
         </div>
         <div class="progress-bar">
@@ -840,7 +848,7 @@
 
       <div class="sets-container" id="setsContainer">
         <div style="text-align:center;padding:40px 20px;color:var(--muted);">
-          Chưa có dữ liệu. Hãy vào <b>⚙️ Thiết lập &amp; Bộ nhớ AI</b> để lấy file từ Google Drive hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.0.9 tự động cắt và gom thành từng bộ PDF.
+          Chưa có dữ liệu. Hãy vào <b>⚙️ Thiết lập &amp; Bộ nhớ AI</b> để lấy file từ Google Drive hoặc chọn các ảnh đã chụp (ví dụ <code>M1_0001_trang_01.jpg</code>, <code>M1_0001_trang_02.jpg</code>...) để AI Agent V1.1.1 tự động cắt và gom thành từng bộ PDF.
         </div>
       </div>
     </section>
@@ -849,7 +857,7 @@
   <div class="modal settings-modal" id="settingsModal" aria-hidden="true">
     <div class="modal-box">
       <div class="modal-head">
-        <strong>⚙️ Thiết lập &amp; Bộ nhớ AI (V1.0.9)</strong>
+        <strong>⚙️ Thiết lập &amp; Bộ nhớ AI (V1.1.1)</strong>
         <button type="button" class="btn-secondary" id="btnCloseSettingsTop" style="padding:6px 10px;">✕ Đóng</button>
       </div>
 
@@ -1114,11 +1122,39 @@
     </div>
   </div>
 
+  <!-- Modal Phóng To Kiểm Tra Ảnh Sau Khi Kéo 4 Góc -->
+  <div class="modal zoom-modal" id="zoomModal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="zoomModalTitle">🔍 Phóng to kiểm tra ảnh đã cắt</strong>
+        <button type="button" class="btn-secondary" id="btnCloseZoomModal" style="padding:5px 10px;">✖ Đóng</button>
+      </div>
+      <div class="modal-body" style="flex:1;min-height:0;">
+        <div class="zoom-toolbar">
+          <div class="zoom-controls">
+            <button type="button" class="btn-secondary" id="btnZoomOut" title="Thu nhỏ">➖ Thu nhỏ</button>
+            <span class="zoom-scale-pill" id="zoomScaleLabel">Vừa khung</span>
+            <button type="button" class="btn-secondary" id="btnZoomIn" title="Phóng to">➕ Phóng to</button>
+            <button type="button" class="btn-secondary" id="btnZoomFit">🖼 Vừa khung</button>
+            <button type="button" class="btn-secondary" id="btnZoom100">🔎 100%</button>
+          </div>
+          <div class="zoom-controls">
+            <button type="button" class="btn-secondary" id="btnZoomToggleSource">🔄 So sánh ảnh gốc</button>
+            <button type="button" class="btn-primary" id="btnZoomEditCrop">✂️ Kéo lại 4 góc</button>
+          </div>
+        </div>
+        <div class="zoom-stage" id="zoomStage">
+          <img id="zoomPreviewImg" src="" alt="Xem phóng to tài liệu" />
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     /*****************************************************************
-     * 1. TRẠNG THÁI HỆ THỐNG V1.0.9 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.6–V1.1.0)
+     * 1. TRẠNG THÁI HỆ THỐNG V1.1.1 (GIỮ NGUYÊN CÁC TÍNH NĂNG V1.0.6–V1.1.0)
      *****************************************************************/
     const appState = {
       pages: [],
@@ -2463,7 +2499,7 @@
       } finally {
         driveState.isScanning = false;
         btnScan.disabled = false;
-        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
       }
     }
 
@@ -2661,7 +2697,7 @@
         console.error(err);
         showToast('Lỗi tải file từ Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2697,7 +2733,7 @@
         console.error(err);
         showToast('Lỗi tải file Drive: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
         renderDriveBrowser();
       }
     });
@@ -2846,7 +2882,7 @@
           extractedCode: '',
           isCropped: false,
           detectedQuad: null, // Lưu lại 4 đỉnh AI đã tìm được
-          aiNote: 'Chờ AI Agent V1.0.9 phân tích...'
+          aiNote: 'Chờ AI Agent V1.1.1 phân tích...'
         });
       }
 
@@ -2874,7 +2910,7 @@
     });
 
     /*****************************************************************
-     * 3. THUẬT TOÁN AI VISION V1.0.9:
+     * 3. THUẬT TOÁN AI VISION V1.1.1:
      *    - PHÂN VÙNG ĐA PHỔ MÀU (GIẤY TRẮNG + BÌA ĐỎ GCN + THẺ CCCD)
      *    - CONNECTED COMPONENT LỚN NHẤT (LOẠI BỎ ÁNH ĐÈN PHẢN CHIẾU TRÊN BÀN)
      *    - TÌM 4 ĐỈNH TỨ GIÁC (EXTREME CORNERS) & NẮN THẲNG PHỐI CẢNH
@@ -3618,7 +3654,7 @@
       const useEnhance = document.getElementById('chkEnhanceContrast').checked;
 
       appState.isProcessing = true;
-      setAgentBusy(true, 'AI Agent V1.0.9 đang dò 4 góc & nắn thẳng tài liệu...');
+      setAgentBusy(true, 'AI Agent V1.1.1 đang dò 4 góc & nắn thẳng tài liệu...');
       document.getElementById('btnRunAgent').disabled = true;
       document.getElementById('btnExportAllZip').disabled = true;
 
@@ -3731,14 +3767,14 @@
           }
         }
 
-        showToast(`AI Agent V1.0.9 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
+        showToast(`AI Agent V1.1.1 đã cắt & nắn thẳng xong ${appState.pages.length} trang ảnh!`);
       } catch (err) {
         console.error(err);
         showToast('Lỗi xử lý AI: ' + err.message, true);
       } finally {
         appState.isProcessing = false;
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
         document.getElementById('btnRunAgent').disabled = false;
         document.getElementById('btnExportAllZip').disabled = false;
       }
@@ -3843,6 +3879,7 @@
                     <div class="page-ai-note">${escapeHtml(p.aiNote)}</div>
                     <div class="page-actions">
                       <button type="button" class="btn-primary btn-xs" onclick="openQuadCropModal('${p.id}')">✂️ Kéo 4 góc</button>
+                      ${p.isCropped ? `<button type="button" class="btn-secondary btn-xs" onclick="openImageZoomModal('${p.id}')" title="Phóng to kiểm tra ảnh đã cắt 4 góc">🔍 Phóng to</button>` : ''}
                       ${p.isCropped ? `<button type="button" class="btn-warning btn-xs" onclick="quickRevertOriginal('${p.id}')" title="Hoàn tác về ảnh gốc">↩ Gốc</button>` : ''}
                       <button type="button" class="btn-danger btn-xs" onclick="removeSinglePage('${p.id}')">🗑</button>
                     </div>
@@ -4133,6 +4170,134 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => cropModal.classList.remove('open'));
 
     /*****************************************************************
+     * 6B. LIGHTBOX PHÓNG TO KIỂM TRA ẢNH SAU KHI KÉO 4 GÓC (V1.1.1)
+     *****************************************************************/
+    const zoomModal = document.getElementById('zoomModal');
+    const zoomStage = document.getElementById('zoomStage');
+    const zoomPreviewImg = document.getElementById('zoomPreviewImg');
+    let zoomPageId = null;
+    let zoomMode = 'fit';
+    let zoomScale = 1;
+    let zoomShowingOriginal = false;
+    const zoomPanState = { active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 };
+
+    function applyZoomRender() {
+      if (!zoomModal.classList.contains('open')) return;
+      const nw = zoomPreviewImg.naturalWidth || 0;
+      const nh = zoomPreviewImg.naturalHeight || 0;
+      if (!nw || !nh) return;
+      if (zoomMode === 'fit') {
+        const stageW = Math.max(120, zoomStage.clientWidth - 28);
+        const stageH = Math.max(120, zoomStage.clientHeight - 28);
+        zoomScale = Math.min(stageW / nw, stageH / nh, 2.5);
+      }
+      zoomPreviewImg.style.width = `${Math.max(40, Math.round(nw * zoomScale))}px`;
+      const scaleLabel = document.getElementById('zoomScaleLabel');
+      if (scaleLabel) {
+        scaleLabel.textContent = `${Math.round(zoomScale * 100)}%${zoomMode === 'fit' ? ' (Vừa)' : ''}`;
+      }
+    }
+
+    function closeImageZoomModal() {
+      zoomModal.classList.remove('open');
+      zoomModal.setAttribute('aria-hidden', 'true');
+      zoomPageId = null;
+      zoomPanState.active = false;
+      zoomStage.classList.remove('dragging');
+    }
+
+    window.openImageZoomModal = function(pageId) {
+      const page = appState.pages.find(p => p.id === pageId);
+      if (!page) return;
+      zoomPageId = pageId;
+      zoomMode = 'fit';
+      zoomShowingOriginal = false;
+      document.getElementById('zoomModalTitle').textContent = `🔍 Phóng to ảnh đã cắt: ${page.filename}`;
+      document.getElementById('btnZoomToggleSource').textContent = '🔄 So sánh ảnh gốc';
+      zoomModal.classList.add('open');
+      zoomModal.setAttribute('aria-hidden', 'false');
+      zoomPreviewImg.onload = () => {
+        zoomStage.scrollTop = 0;
+        zoomStage.scrollLeft = 0;
+        applyZoomRender();
+      };
+      zoomPreviewImg.src = page.processedUrl || page.originalUrl;
+      if (zoomPreviewImg.complete) requestAnimationFrame(applyZoomRender);
+    };
+
+    document.getElementById('btnCloseZoomModal').addEventListener('click', closeImageZoomModal);
+    zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closeImageZoomModal(); });
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      zoomMode = 'custom';
+      zoomScale = Math.min(4, zoomScale * 1.25);
+      applyZoomRender();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      zoomMode = 'custom';
+      zoomScale = Math.max(0.15, zoomScale / 1.25);
+      applyZoomRender();
+    });
+    document.getElementById('btnZoomFit').addEventListener('click', () => {
+      zoomMode = 'fit';
+      applyZoomRender();
+    });
+    document.getElementById('btnZoom100').addEventListener('click', () => {
+      zoomMode = 'custom';
+      zoomScale = 1;
+      applyZoomRender();
+    });
+    document.getElementById('btnZoomToggleSource').addEventListener('click', () => {
+      const page = appState.pages.find(p => p.id === zoomPageId);
+      if (!page) return;
+      zoomShowingOriginal = !zoomShowingOriginal;
+      zoomMode = 'fit';
+      document.getElementById('zoomModalTitle').textContent = zoomShowingOriginal
+        ? `🖼 Ảnh gốc (trước khi cắt): ${page.filename}`
+        : `🔍 Phóng to ảnh đã cắt: ${page.filename}`;
+      document.getElementById('btnZoomToggleSource').textContent = zoomShowingOriginal
+        ? '✂️ Xem lại ảnh đã cắt'
+        : '🔄 So sánh ảnh gốc';
+      zoomPreviewImg.src = zoomShowingOriginal ? page.originalUrl : (page.processedUrl || page.originalUrl);
+      if (zoomPreviewImg.complete) requestAnimationFrame(applyZoomRender);
+    });
+    document.getElementById('btnZoomEditCrop').addEventListener('click', () => {
+      const targetId = zoomPageId;
+      closeImageZoomModal();
+      if (targetId) openQuadCropModal(targetId);
+    });
+    zoomStage.addEventListener('wheel', (e) => {
+      if (!zoomModal.classList.contains('open')) return;
+      e.preventDefault();
+      zoomMode = 'custom';
+      zoomScale = e.deltaY < 0 ? Math.min(4, zoomScale * 1.12) : Math.max(0.15, zoomScale / 1.12);
+      applyZoomRender();
+    }, { passive: false });
+    zoomStage.addEventListener('mousedown', (e) => {
+      zoomPanState.active = true;
+      zoomPanState.startX = e.clientX;
+      zoomPanState.startY = e.clientY;
+      zoomPanState.scrollLeft = zoomStage.scrollLeft;
+      zoomPanState.scrollTop = zoomStage.scrollTop;
+      zoomStage.classList.add('dragging');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!zoomPanState.active) return;
+      zoomStage.scrollLeft = zoomPanState.scrollLeft - (e.clientX - zoomPanState.startX);
+      zoomStage.scrollTop = zoomPanState.scrollTop - (e.clientY - zoomPanState.startY);
+    });
+    window.addEventListener('mouseup', () => {
+      if (!zoomPanState.active) return;
+      zoomPanState.active = false;
+      zoomStage.classList.remove('dragging');
+    });
+    window.addEventListener('resize', () => {
+      if (zoomModal.classList.contains('open') && zoomMode === 'fit') applyZoomRender();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && zoomModal.classList.contains('open')) closeImageZoomModal();
+    });
+
+    /*****************************************************************
      * 7. GHÉP CÁC TRANG CÙNG BỘ THÀNH FILE PDF & ĐÓNG GÓI ZIP
      *****************************************************************/
     async function buildPdfBytesForSet(setItem) {
@@ -4167,7 +4332,7 @@
       } catch (err) {
         showToast('Lỗi tạo PDF: ' + err.message, true);
       } finally {
-        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
       }
     };
 
@@ -4299,7 +4464,7 @@
         showToast('Lỗi xuất gói ZIP: ' + err.message, true);
       } finally {
         progWrap.classList.remove('show');
-        setAgentBusy(false, 'AI Vision Agent V1.0.9 sẵn sàng');
+        setAgentBusy(false, 'AI Vision Agent V1.1.1 sẵn sàng');
         document.getElementById('btnExportAllZip').disabled = false;
       }
     });
