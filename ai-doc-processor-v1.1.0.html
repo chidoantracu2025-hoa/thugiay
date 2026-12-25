@@ -1299,9 +1299,10 @@
         const methodTxt = escapeHtml(c.bestMethod || 'auto');
         const typeTxt = escapeHtml(c.docType || 'DOC');
         const spreadTxt = c.preferSpread ? ' • Mở đôi' : '';
+        const colorTxt = c.colorProfile ? ' • Màu nền/giấy' : '';
         const ratioTxt = c.quadAspect ? Number(c.quadAspect).toFixed(2) : '-';
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);font-size:11px;">` +
-          `<span>🧠 <b>${typeTxt}</b>${spreadTxt} • Bộ dò: <code>${methodTxt}</code> • Tỷ lệ ${ratioTxt} • Học ${c.hits || 1} lần</span>` +
+          `<span>🧠 <b>${typeTxt}</b>${spreadTxt}${colorTxt} • Bộ dò: <code>${methodTxt}</code> • Tỷ lệ ${ratioTxt} • Học ${c.hits || 1} lần</span>` +
           `<button type="button" class="btn-danger btn-xs" onclick="deleteVisualCase('${escapeHtml(c.id)}')" title="Xóa mẫu này">✕</button>` +
           `</div>`;
       }).join('');
@@ -1415,13 +1416,22 @@
       const orientSim = Math.exp(-orientDiff * 2.1);
       if (orientDiff > 0.55) return Math.max(0, orientSim * 0.45);
 
-      let lumaErr = 0, satErr = 0;
+      let rawLumaErr = 0, normLumaErr = 0, satErr = 0;
       const len = Math.min(fpA.lumaGrid.length, fpB.lumaGrid.length);
+      let meanA = 0, meanB = 0;
       for (let i = 0; i < len; i++) {
-        lumaErr += Math.abs(fpA.lumaGrid[i] - fpB.lumaGrid[i]);
+        meanA += fpA.lumaGrid[i];
+        meanB += fpB.lumaGrid[i];
+      }
+      meanA /= Math.max(1, len);
+      meanB /= Math.max(1, len);
+      for (let i = 0; i < len; i++) {
+        rawLumaErr += Math.abs(fpA.lumaGrid[i] - fpB.lumaGrid[i]);
+        normLumaErr += Math.abs((fpA.lumaGrid[i] - meanA) - (fpB.lumaGrid[i] - meanB));
         satErr += Math.abs((fpA.satGrid?.[i] || 0) - (fpB.satGrid?.[i] || 0));
       }
-      const gridSim = Math.max(0, 1 - ((lumaErr / Math.max(1, len)) * 0.65 + (satErr / Math.max(1, len)) * 0.35) * 2.1);
+      const lumaErr = (rawLumaErr * 0.25 + normLumaErr * 0.75) / Math.max(1, len);
+      const gridSim = Math.max(0, 1 - (lumaErr * 0.65 + (satErr / Math.max(1, len)) * 0.35) * 2.1);
       const borderSim = hsvPairSim(fpA.borderHsv, fpB.borderHsv);
       const centerSim = hsvPairSim(fpA.centerHsv, fpB.centerHsv);
       const specErr =
@@ -1476,6 +1486,77 @@
       if (!Array.isArray(oldArr) || oldArr.length !== newArr.length) return newArr;
       return oldArr.map((v, i) => round3(v * (1 - weightNew) + newArr[i] * weightNew));
     }
+    function pointInConvexQuad(px, py, q) {
+      if (!Array.isArray(q) || q.length !== 4) return false;
+      let sign = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = q[i], b = q[(i + 1) % 4];
+        const cross = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+        if (Math.abs(cross) < 1e-7) continue;
+        const s = cross > 0 ? 1 : -1;
+        if (!sign) sign = s;
+        else if (sign !== s) return false;
+      }
+      return sign !== 0;
+    }
+    function extractRegionColorProfile(sourceElement, normQuad) {
+      if (!sourceElement || !Array.isArray(normQuad) || normQuad.length !== 4) return null;
+      const q = orderQuadCorners(normQuad);
+      const sz = 48;
+      const c = document.createElement('canvas');
+      c.width = sz; c.height = sz;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(sourceElement, 0, 0, sz, sz);
+      const data = ctx.getImageData(0, 0, sz, sz).data;
+
+      let dR = 0, dG = 0, dB = 0, dLum = 0, dLumSq = 0, dSat = 0, dN = 0;
+      let bR = 0, bG = 0, bB = 0, bLum = 0, bN = 0;
+      for (let y = 0; y < sz; y++) {
+        const ny = (y + 0.5) / sz;
+        for (let x = 0; x < sz; x++) {
+          const nx = (x + 0.5) / sz;
+          const idx = (y * sz + x) * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (pointInConvexQuad(nx, ny, q)) {
+            dR += r; dG += g; dB += b;
+            dLum += lum; dLumSq += lum * lum;
+            dSat += rgbToHsv(r, g, b).s;
+            dN++;
+          } else {
+            bR += r; bG += g; bB += b; bLum += lum;
+            bN++;
+          }
+        }
+      }
+      if (dN < 16 || bN < 16) return null;
+      const docR = dR / dN, docG = dG / dN, docB = dB / dN;
+      const bgR = bR / bN, bgG = bG / bN, bgB = bB / bN;
+      const meanLum = dLum / dN;
+      const lumStd = Math.sqrt(Math.max(0, dLumSq / dN - meanLum * meanLum));
+      const colorDiff = Math.hypot(docR - bgR, docG - bgG, docB - bgB);
+      return {
+        docRgb: [Math.round(docR), Math.round(docG), Math.round(docB)],
+        bgRgb: [Math.round(bgR), Math.round(bgG), Math.round(bgB)],
+        docLum: round3(meanLum / 255),
+        bgLum: round3((bLum / bN) / 255),
+        docSat: round3(dSat / dN),
+        lumSpread: round3(lumStd / 255),
+        colorDiffThreshold: round3(Math.max(22, colorDiff * 0.42))
+      };
+    }
+    function computeQuadMarginBias(userOrdered, candOrdered) {
+      if (!Array.isArray(userOrdered) || !Array.isArray(candOrdered)) return [0, 0, 0, 0];
+      const cw = Math.max(0.05, Math.abs(((candOrdered[1].x + candOrdered[2].x) - (candOrdered[0].x + candOrdered[3].x)) * 0.5));
+      const ch = Math.max(0.05, Math.abs(((candOrdered[2].y + candOrdered[3].y) - (candOrdered[0].y + candOrdered[1].y)) * 0.5));
+      const clampB = (v) => round3(Math.max(-0.12, Math.min(0.12, v)));
+      return [
+        clampB((((userOrdered[0].y + userOrdered[1].y) - (candOrdered[0].y + candOrdered[1].y)) * 0.5) / ch),
+        clampB((((userOrdered[1].x + userOrdered[2].x) - (candOrdered[1].x + candOrdered[2].x)) * 0.5) / cw),
+        clampB((((userOrdered[2].y + userOrdered[3].y) - (candOrdered[2].y + candOrdered[3].y)) * 0.5) / ch),
+        clampB((((userOrdered[0].x + userOrdered[3].x) - (candOrdered[0].x + candOrdered[3].x)) * 0.5) / cw)
+      ];
+    }
     function recordVisualCase({ sourceElement, page, userQuad, candidates, rotation = 0 }) {
       if (!sourceElement || !Array.isArray(userQuad) || userQuad.length !== 4) return;
       const fp = extractVisualFingerprint(sourceElement);
@@ -1510,6 +1591,8 @@
             y: round3(Math.max(-0.12, Math.min(0.12, p.y - bestCandQuad[i].y)))
           }))
         : [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+      const marginBias = bestCandQuad ? computeQuadMarginBias(shape.ordered, bestCandQuad) : [0, 0, 0, 0];
+      const colorProfile = rotation === 0 ? extractRegionColorProfile(sourceElement, shape.ordered) : null;
 
       const preferSpread = (shape.quadAspect > 1.56 && shape.quadArea > 0.22) || (page?.docType === 'GCN' && shape.quadAspect > 1.45);
       const docType = page?.docType || 'DOC';
@@ -1553,6 +1636,22 @@
             x: round3(p.x * (1 - w) + methodResiduals[i].x * w),
             y: round3(p.y * (1 - w) + methodResiduals[i].y * w)
           }));
+          targetCase.marginBias = blendNumberArray(targetCase.marginBias || marginBias, marginBias, w);
+          if (colorProfile) {
+            if (targetCase.colorProfile) {
+              targetCase.colorProfile = {
+                docRgb: blendNumberArray(targetCase.colorProfile.docRgb, colorProfile.docRgb, w).map(Math.round),
+                bgRgb: blendNumberArray(targetCase.colorProfile.bgRgb, colorProfile.bgRgb, w).map(Math.round),
+                docLum: round3(targetCase.colorProfile.docLum * (1 - w) + colorProfile.docLum * w),
+                bgLum: round3(targetCase.colorProfile.bgLum * (1 - w) + colorProfile.bgLum * w),
+                docSat: round3(targetCase.colorProfile.docSat * (1 - w) + colorProfile.docSat * w),
+                lumSpread: round3(targetCase.colorProfile.lumSpread * (1 - w) + colorProfile.lumSpread * w),
+                colorDiffThreshold: round3(targetCase.colorProfile.colorDiffThreshold * (1 - w) + colorProfile.colorDiffThreshold * w)
+              };
+            } else {
+              targetCase.colorProfile = colorProfile;
+            }
+          }
           targetCase.directQuad = (targetCase.directQuad || shape.ordered).map((p, i) => ({
             x: round3(p.x * (1 - w) + shape.ordered[i].x * w),
             y: round3(p.y * (1 - w) + shape.ordered[i].y * w)
@@ -1572,6 +1671,8 @@
           rotation,
           bestMethod,
           methodResiduals,
+          marginBias,
+          colorProfile,
           directQuad: rotation === 0 ? shape.ordered.map(p => ({ x: round3(p.x), y: round3(p.y) })) : null,
           hits: 1,
           updatedAt: nowIso
@@ -1738,19 +1839,122 @@
       saveMemory();
       return saved;
     }
-    function applyLearnedVisualGuidance(quad, method, filename, visualCase) {
+    function intersectLines2D(a1, a2, b1, b2) {
+      const dax = a2.x - a1.x, day = a2.y - a1.y;
+      const dbx = b2.x - b1.x, dby = b2.y - b1.y;
+      const denom = dax * dby - day * dbx;
+      if (Math.abs(denom) < 1e-4) return null;
+      const t = ((b1.x - a1.x) * dby - (b1.y - a1.y) * dbx) / denom;
+      return { x: a1.x + t * dax, y: a1.y + t * day };
+    }
+    function refineQuadWithEdgeSnap(srcCanvas, normQuad, searchFraction = 0.04) {
+      if (!srcCanvas || !Array.isArray(normQuad) || normQuad.length !== 4) return normQuad;
+      try {
+        const scale = Math.min(1, 420 / Math.max(1, srcCanvas.width, srcCanvas.height));
+        const w = Math.max(64, Math.round(srcCanvas.width * scale));
+        const h = Math.max(64, Math.round(srcCanvas.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(srcCanvas, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        const lum = new Float32Array(w * h);
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        }
+        const sampleLum = (px, py) => {
+          const ix = Math.max(0, Math.min(w - 1, Math.round(px)));
+          const iy = Math.max(0, Math.min(h - 1, Math.round(py)));
+          return lum[iy * w + ix];
+        };
+
+        const qPx = orderQuadCorners(normQuad).map(p => ({ x: p.x * w, y: p.y * h }));
+        const maxR = Math.max(4, Math.round(Math.min(w, h) * searchFraction));
+        const snappedLines = [];
+
+        for (let s = 0; s < 4; s++) {
+          const a = qPx[s], b = qPx[(s + 1) % 4];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const len = Math.hypot(dx, dy);
+          if (len < 16) { snappedLines.push([a, b]); continue; }
+          const ux = dx / len, uy = dy / len;
+          // Pháp tuyến hướng ra ngoài (vì thứ tự cùng chiều kim đồng hồ TL->TR->BR->BL)
+          const nx = uy, ny = -ux;
+
+          let bestOffset = 0, bestScore = -1, zeroScore = 0;
+          for (let d = -maxR; d <= maxR; d++) {
+            let totalContrast = 0, strongCount = 0;
+            const steps = 15;
+            for (let k = 0; k < steps; k++) {
+              const t = 0.12 + (0.76 * k) / (steps - 1);
+              const bx = a.x + dx * t + nx * d;
+              const by = a.y + dy * t + ny * d;
+              const inVal = sampleLum(bx - nx * 2.5, by - ny * 2.5);
+              const outVal = sampleLum(bx + nx * 2.5, by + ny * 2.5);
+              const diff = Math.abs(inVal - outVal);
+              totalContrast += diff;
+              if (diff > 14) strongCount++;
+            }
+            const score = (totalContrast / steps) * (0.45 + 0.55 * (strongCount / steps)) - Math.abs(d) * 0.45;
+            if (d === 0) zeroScore = score;
+            if (score > bestScore) { bestScore = score; bestOffset = d; }
+          }
+          const finalD = (bestScore - zeroScore > 3.5) ? bestOffset : 0;
+          snappedLines.push([
+            { x: a.x + nx * finalD, y: a.y + ny * finalD },
+            { x: b.x + nx * finalD, y: b.y + ny * finalD }
+          ]);
+        }
+
+        const cornersPx = [];
+        for (let i = 0; i < 4; i++) {
+          const prevLine = snappedLines[(i + 3) % 4];
+          const curLine = snappedLines[i];
+          const pt = intersectLines2D(prevLine[0], prevLine[1], curLine[0], curLine[1]);
+          if (!pt) return normQuad;
+          cornersPx.push({ x: Math.max(0, Math.min(w, pt.x)), y: Math.max(0, Math.min(h, pt.y)) });
+        }
+        const scaled = cornersPx.map(p => ({ x: p.x / scale, y: p.y / scale }));
+        if (!isPlausibleDocumentQuad(scaled, srcCanvas)) return normQuad;
+        return orderQuadCorners(cornersPx.map(p => ({ x: p.x / w, y: p.y / h })));
+      } catch (_) {
+        return normQuad;
+      }
+    }
+    function applyLearnedVisualGuidance(quad, method, filename, visualCase, srcCanvas = null) {
       if (localStorage.getItem('aiDocAgent:v110:applyLearned') === '0') return quad;
-      if (visualCase && visualCase.rotation === 0 && normalizeMethodName(method) === visualCase.bestMethod && Array.isArray(visualCase.methodResiduals)) {
+      let out = quad;
+      if (visualCase && visualCase.rotation === 0) {
+        const baseMethod = normalizeMethodName(method);
+        const sim = visualCase.similarity || 0.75;
+        const damp = 0.68 * sim;
         const cx = quad.reduce((s, p) => s + p.x, 0) / 4;
         const cy = quad.reduce((s, p) => s + p.y, 0) / 4;
-        if (visualCase.quadCenter && Math.hypot(cx - visualCase.quadCenter.x, cy - visualCase.quadCenter.y) < 0.16) {
-          const damp = 0.7 * (visualCase.similarity || 0.75);
-          return quad.map((p, i) => ({
-            x: Math.max(0, Math.min(1, p.x + (visualCase.methodResiduals[i]?.x || 0) * damp)),
-            y: Math.max(0, Math.min(1, p.y + (visualCase.methodResiduals[i]?.y || 0) * damp))
-          }));
+        const sameSpot = visualCase.quadCenter && Math.hypot(cx - visualCase.quadCenter.x, cy - visualCase.quadCenter.y) < 0.16;
+
+        if (baseMethod === visualCase.bestMethod) {
+          if (sameSpot && Array.isArray(visualCase.methodResiduals)) {
+            out = quad.map((p, i) => ({
+              x: Math.max(0, Math.min(1, p.x + (visualCase.methodResiduals[i]?.x || 0) * damp)),
+              y: Math.max(0, Math.min(1, p.y + (visualCase.methodResiduals[i]?.y || 0) * damp))
+            }));
+          } else if (Array.isArray(visualCase.marginBias) && visualCase.marginBias.length === 4) {
+            const ord = orderQuadCorners(quad);
+            const qw = Math.max(0.05, Math.abs(((ord[1].x + ord[2].x) - (ord[0].x + ord[3].x)) * 0.5));
+            const qh = Math.max(0.05, Math.abs(((ord[2].y + ord[3].y) - (ord[0].y + ord[1].y)) * 0.5));
+            const [tB, rB, bB, lB] = visualCase.marginBias.map(v => v * damp);
+            out = [
+              { x: Math.max(0, Math.min(1, ord[0].x + lB * qw)), y: Math.max(0, Math.min(1, ord[0].y + tB * qh)) },
+              { x: Math.max(0, Math.min(1, ord[1].x + rB * qw)), y: Math.max(0, Math.min(1, ord[1].y + tB * qh)) },
+              { x: Math.max(0, Math.min(1, ord[2].x + rB * qw)), y: Math.max(0, Math.min(1, ord[2].y + bB * qh)) },
+              { x: Math.max(0, Math.min(1, ord[3].x + lB * qw)), y: Math.max(0, Math.min(1, ord[3].y + bB * qh)) }
+            ];
+          }
         }
-        return quad;
+        if (srcCanvas && (baseMethod === 'visual_memory' || baseMethod === 'learned_mask' || baseMethod === visualCase.bestMethod)) {
+          out = refineQuadWithEdgeSnap(srcCanvas, out, baseMethod === 'visual_memory' ? 0.055 : 0.035);
+        }
+        return out;
       }
       return applyCalibration(quad, filename);
     }
@@ -3242,16 +3446,22 @@
       const fallback = detectDocumentQuadColorV3(srcCanvas, cropStyle);
       const candidates = [];
       if (fallback.cropped) candidates.push({quad: fallback.quad.map(p => ({x:p.x*srcCanvas.width,y:p.y*srcCanvas.height})), method:'color'});
+      if (vc && vc.colorProfile) {
+        const learnedMaskCand = detectDocumentQuadLearnedMask(srcCanvas, vc);
+        if (learnedMaskCand) candidates.push(learnedMaskCand);
+      }
       if (vc && Array.isArray(vc.directQuad) && vc.directQuad.length === 4) {
+        const snappedMem = refineQuadWithEdgeSnap(srcCanvas, vc.directQuad, 0.05);
         candidates.push({
-          quad: orderQuadCorners(vc.directQuad.map(p => ({ x: p.x * srcCanvas.width, y: p.y * srcCanvas.height }))),
+          quad: orderQuadCorners(snappedMem.map(p => ({ x: p.x * srcCanvas.width, y: p.y * srcCanvas.height }))),
           method: 'visual_memory'
         });
       }
       if (!appState.opencvReady) return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, effOptions);
 
-      const openCv = detectDocumentQuadOpenCvV2(srcCanvas, effOptions);
-      if (openCv) candidates.push(openCv);
+      const openCvList = detectDocumentQuadOpenCvV2(srcCanvas, effOptions);
+      if (Array.isArray(openCvList)) candidates.push(...openCvList);
+      else if (openCvList) candidates.push(openCvList);
       const scanner = detectDocumentQuadJscanify(srcCanvas);
       if (scanner) candidates.push(scanner);
 
@@ -3283,8 +3493,9 @@
 
       const areaHint = candidates.length ? Math.max(...candidates.map(c=>quadAreaRatio(c.quad.map(p=>({x:p.x/srcCanvas.width,y:p.y/srcCanvas.height}))))) : 0;
       if (areaHint < 0.58 || candidates.length < 2) {
-        const retry = detectDocumentQuadOpenCvV2(srcCanvas, {...effOptions,maxDimension:480,relaxed:true});
-        if(retry)candidates.push(retry);
+        const retryList = detectDocumentQuadOpenCvV2(srcCanvas, {...effOptions,maxDimension:480,relaxed:true});
+        if(Array.isArray(retryList))candidates.push(...retryList);
+        else if(retryList)candidates.push(retryList);
       }
       return finalizeDocumentQuadCandidates(candidates, fallback, srcCanvas, effOptions);
     }
@@ -3351,6 +3562,7 @@
       if(candMethod==='paper')score+=0.055+Math.min(0.06,(candidate.paperConfidence||0)*0.06);
       if(candMethod==='spread')score+=0.07;
       if(candMethod==='jscanify')score+=0.035;
+      if(candMethod==='learned_mask')score+=0.06;
       if(area>0.88)score-=(area-0.88)*2.5;
       if(area<0.10)score-=0.12;
       if(options.preferSpread&&aspect>1.55&&aspect<2.6&&area>0.22)score+=0.08;
@@ -3363,6 +3575,7 @@
           score=0.46*sim+Math.exp(-vAspectDiff*2.0)*0.14;
         } else {
           if(candMethod===vc.bestMethod) score+=0.16*sim;
+          if(candMethod==='learned_mask') score+=0.11*sim;
           score+=Math.exp(-vAspectDiff*2.2)*0.14*sim;
           score-=Math.min(0.18,vAreaDiff*0.45*sim);
         }
@@ -3409,7 +3622,124 @@
       }catch(error){console.warn('Multi-threshold OpenCV quad detection failed.',error);}
       finally{[source,gray,blurred,kernel].forEach(mat=>{if(mat&&mat.delete)mat.delete();});}
       found.sort((a,b)=>scoreDocumentQuadV2(b,srcCanvas,options)-scoreDocumentQuadV2(a,srcCanvas,options));
-      return found[0]||null;
+      const distinct = [];
+      for (const item of found) {
+        if (!distinct.some(kept => quadsAgree(kept.quad, item.quad, srcCanvas))) {
+          distinct.push(item);
+          if (distinct.length >= 3) break;
+        }
+      }
+      return distinct;
+    }
+
+    function detectDocumentQuadLearnedMask(srcCanvas, vc) {
+      if (!srcCanvas || !vc || !vc.colorProfile || !Array.isArray(vc.colorProfile.docRgb) || !Array.isArray(vc.colorProfile.bgRgb)) return null;
+      const origW = srcCanvas.width, origH = srcCanvas.height;
+      const scale = Math.min(1, 280 / Math.max(origW, origH));
+      const w = Math.max(48, Math.round(origW * scale));
+      const h = Math.max(48, Math.round(origH * scale));
+      const small = document.createElement('canvas');
+      small.width = w; small.height = h;
+      const sCtx = small.getContext('2d', { willReadFrequently: true });
+      sCtx.drawImage(srcCanvas, 0, 0, w, h);
+      const data = sCtx.getImageData(0, 0, w, h).data;
+
+      let curBgR = 0, curBgG = 0, curBgB = 0, bgCount = 0;
+      for (let x = 0; x < w; x++) {
+        for (const y of [0, 1, h - 2, h - 1]) {
+          const i = (y * w + x) * 4;
+          curBgR += data[i]; curBgG += data[i + 1]; curBgB += data[i + 2]; bgCount++;
+        }
+      }
+      for (let y = 2; y < h - 2; y++) {
+        for (const x of [0, 1, w - 2, w - 1]) {
+          const i = (y * w + x) * 4;
+          curBgR += data[i]; curBgG += data[i + 1]; curBgB += data[i + 2]; bgCount++;
+        }
+      }
+      curBgR /= bgCount; curBgG /= bgCount; curBgB /= bgCount;
+
+      const cp = vc.colorProfile;
+      const targetDocR = Math.max(0, Math.min(255, curBgR + (cp.docRgb[0] - cp.bgRgb[0])));
+      const targetDocG = Math.max(0, Math.min(255, curBgG + (cp.docRgb[1] - cp.bgRgb[1])));
+      const targetDocB = Math.max(0, Math.min(255, curBgB + (cp.docRgb[2] - cp.bgRgb[2])));
+      const minDiff = cp.colorDiffThreshold || 24;
+
+      const mask = new Uint8Array(w * h);
+      for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const dDoc = Math.hypot(r - targetDocR, g - targetDocG, b - targetDocB);
+        const dBg = Math.hypot(r - curBgR, g - curBgG, b - curBgB);
+        if (dBg > minDiff && dDoc * 1.08 < dBg) mask[p] = 1;
+      }
+
+      const morph = (src, rad, isDilate) => {
+        const dst = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            let hit = isDilate ? 0 : 1;
+            for (let dy = -rad; dy <= rad; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= h) { if (!isDilate) { hit = 0; break; } continue; }
+              for (let dx = -rad; dx <= rad; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= w) { if (!isDilate) { hit = 0; break; } continue; }
+                const v = src[ny * w + nx];
+                if (isDilate && v) { hit = 1; break; }
+                if (!isDilate && !v) { hit = 0; break; }
+              }
+              if ((isDilate && hit) || (!isDilate && !hit)) break;
+            }
+            dst[y * w + x] = hit;
+          }
+        }
+        return dst;
+      };
+
+      let clean = morph(morph(mask, 2, true), 2, false);
+      clean = morph(morph(clean, 1, false), 1, true);
+
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let bestComp = null, bestScore = -1;
+      for (let start = 0; start < w * h; start++) {
+        if (!clean[start] || visited[start]) continue;
+        let head = 0, tail = 0, sumX = 0, sumY = 0;
+        queue[tail++] = start; visited[start] = 1;
+        const comp = [];
+        while (head < tail) {
+          const cur = queue[head++];
+          const cy = (cur / w) | 0, cx = cur - cy * w;
+          comp.push(cur); sumX += cx; sumY += cy;
+          if (cx > 0 && clean[cur - 1] && !visited[cur - 1]) { visited[cur - 1] = 1; queue[tail++] = cur - 1; }
+          if (cx < w - 1 && clean[cur + 1] && !visited[cur + 1]) { visited[cur + 1] = 1; queue[tail++] = cur + 1; }
+          if (cy > 0 && clean[cur - w] && !visited[cur - w]) { visited[cur - w] = 1; queue[tail++] = cur - w; }
+          if (cy < h - 1 && clean[cur + w] && !visited[cur + w]) { visited[cur + w] = 1; queue[tail++] = cur + w; }
+        }
+        if (comp.length < w * h * 0.06) continue;
+        const cDist = Math.hypot((sumX / comp.length) / w - 0.5, (sumY / comp.length) / h - 0.5);
+        const sc = comp.length * (1.3 - cDist);
+        if (sc > bestScore) { bestScore = sc; bestComp = comp; }
+      }
+      if (!bestComp) return null;
+
+      let tl = bestComp[0], tr = bestComp[0], br = bestComp[0], bl = bestComp[0];
+      let minSum = Infinity, maxSum = -Infinity, minDiffCorner = Infinity, maxDiffCorner = -Infinity;
+      for (const idx of bestComp) {
+        const y = (idx / w) | 0, x = idx - y * w;
+        const sum = x + y, diff = x - y;
+        if (sum < minSum) { minSum = sum; tl = idx; }
+        if (sum > maxSum) { maxSum = sum; br = idx; }
+        if (diff > maxDiffCorner) { maxDiffCorner = diff; tr = idx; }
+        if (diff < minDiffCorner) { minDiffCorner = diff; bl = idx; }
+      }
+      const rawPx = [tl, tr, br, bl].map(idx => {
+        const y = (idx / w) | 0, x = idx - y * w;
+        return { x: x / scale, y: y / scale };
+      });
+      const ordered = orderQuadCorners(rawPx);
+      if (!isPlausibleDocumentQuad(ordered, srcCanvas)) return null;
+      return { quad: ordered, method: 'learned_mask' };
     }    function detectDocumentQuadColorV3(srcCanvas, cropStyle = 'dewarp_tight') {
       const origW = srcCanvas.width;
       const origH = srcCanvas.height;
@@ -3993,7 +4323,7 @@
             });
             page.lastQuadCandidates = detectRes.candidates || [];
             if(!page.calibrationApplied){
-              detectRes.quad = applyLearnedVisualGuidance(detectRes.quad, detectRes.method, page.filename, matchedVisual);
+              detectRes.quad = applyLearnedVisualGuidance(detectRes.quad, detectRes.method, page.filename, matchedVisual, workCanvas);
               page.calibrationApplied=true;
             }
             page.detectedQuad = detectRes.quad;
@@ -4332,7 +4662,7 @@
         detMethodForModal = det.method || '';
         page.lastQuadCandidates = det.candidates || [];
       }
-      if(!page.calibrationApplied) appState.quadPoints=applyLearnedVisualGuidance(appState.quadPoints, detMethodForModal, page.filename, modalMatchedVisual);
+      if(!page.calibrationApplied) appState.quadPoints=applyLearnedVisualGuidance(appState.quadPoints, detMethodForModal, page.filename, modalMatchedVisual, rotatedSourceCanvas);
       page.calibrationApplied=true;
       originalCropQuad.set(pageId, appState.quadPoints.map(pt => ({x:pt.x,y:pt.y})));
 
@@ -4467,7 +4797,7 @@
         learnedVisualCase: matchedVisual
       });
       if (activePage) activePage.lastQuadCandidates = det.candidates || [];
-      appState.quadPoints = applyLearnedVisualGuidance(det.quad, det.method, activePage?.filename || '', matchedVisual);
+      appState.quadPoints = applyLearnedVisualGuidance(det.quad, det.method, activePage?.filename || '', matchedVisual, rotatedSourceCanvas);
       drawInteractiveQuadEditor();
       showToast(matchedVisual ? `AI đã bắt lại 4 góc (khớp mẫu ảnh ${Math.round(matchedVisual.similarity * 100)}%)!` : 'AI đã tự động bắt lại 4 góc tài liệu!');
     });
